@@ -120,7 +120,10 @@ SA.Leaderboard = (function () {
   /* ---------- Supabase REST ---------- */
   function headers(extra) {
     var c = cfg();
-    var h = { apikey: c.key, Authorization: 'Bearer ' + c.key, 'Content-Type': 'application/json' };
+    var h = { apikey: c.key, 'Content-Type': 'application/json' };
+    // المفتاح القديم (anon) من نوع JWT يُرسل أيضًا في Authorization.
+    // المفتاح الجديد (sb_publishable_...) ليس JWT، فيُرسل في apikey فقط (حسب توثيق Supabase).
+    if (/^eyJ/.test(c.key)) h.Authorization = 'Bearer ' + c.key;
     for (var k in extra) h[k] = extra[k];
     return h;
   }
