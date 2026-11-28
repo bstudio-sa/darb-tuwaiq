@@ -25,6 +25,8 @@ SA.Progress = (function () {
     if (!Array.isArray(p.unlocked) || !p.unlocked.length) p.unlocked = [SA.LEVEL_ORDER[0]];
     if (typeof p.totalCoins !== 'number') p.totalCoins = 0;
     if (typeof p.wins !== 'number') p.wins = 0;
+    if (!p.map || typeof p.map !== 'object') p.map = { at: null, seen: [] };
+    if (!Array.isArray(p.map.seen)) p.map.seen = [];
     return p;
   }
 
@@ -79,6 +81,18 @@ SA.Progress = (function () {
       return r;
     },
 
-    clearRun: function () { SA.Store.remove(RUN_KEY); }
+    clearRun: function () { SA.Store.remove(RUN_KEY); },
+
+    /* ---------- خريطة المملكة ---------- */
+    // مكان مطلق ونورة على الخريطة (آخر منطقة لُعبت أو اختيرت)
+    mapAt: function () { return read().map.at; },
+    setMapAt: function (regionId) { var p = read(); p.map.at = regionId; write(p); },
+    // المناطق التي ظهرت مفتوحة للاعب من قبل (لعرض حركة «فُتحت منطقة جديدة» مرة واحدة)
+    seen: function () { return read().map.seen.slice(); },
+    markSeen: function (ids) {
+      var p = read();
+      ids.forEach(function (id) { if (p.map.seen.indexOf(id) < 0) p.map.seen.push(id); });
+      write(p);
+    }
   };
 })();

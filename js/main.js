@@ -38,6 +38,7 @@ SA.App = {
       onKeyboardUsed: function () { if (SA.UI.keyboardUsed) SA.UI.keyboardUsed(); },
       isPlaying: function () { return self.mode === 'playing'; },
       onConfirm: function () {
+        if (SA.Map.isOpen()) return SA.Map.confirm();
         if (SA.Controls.isEditing()) { SA.Controls.finishEdit(); return true; }
         if (SA.Controls.isOpen()) { SA.Controls.back(); return true; }
         if (SA.UI.isBoardOpen()) { SA.UI.closeBoard(); return true; }
@@ -90,7 +91,8 @@ SA.App = {
     App.addListener('resume', function () { SA.Leaderboard.flush(); });
     // زر الرجوع في Android: يرجع خطوة داخل اللعبة بدل إغلاقها فجأة
     App.addListener('backButton', function () {
-      if (SA.Controls.isEditing()) SA.Controls.finishEdit();
+      if (SA.Map.isOpen()) SA.Map.back();
+      else if (SA.Controls.isEditing()) SA.Controls.finishEdit();
       else if (SA.Controls.isOpen()) SA.Controls.back();
       else if (SA.UI.isBoardOpen()) SA.UI.closeBoard();
       else if (self.mode === 'playing') self.pause();
@@ -110,9 +112,10 @@ SA.App = {
     document.documentElement.classList.add('ready');
   },
 
+  // المشهد الجاري، حتى لو كان متوقفًا مؤقتًا (الحفظ عند الإيقاف يحتاجه)
   scene: function () {
     var g = this.game && this.game.scene.getScene('Game');
-    return g && g.sys && g.sys.settings.active ? g : null;
+    return g && g.sys && (g.sys.isActive() || g.sys.isPaused()) ? g : null;
   },
 
   // يعيد تشغيل المرحلة (data.resume = متابعة محاولة محفوظة)
@@ -167,6 +170,7 @@ SA.App = {
 
   pause: function () {
     if (this.mode !== 'playing') return;
+    this.saveRun();
     this.mode = 'paused';
     this.game.scene.pause('Game');
     SA.Input.clear();
@@ -183,9 +187,18 @@ SA.App = {
   },
 
   togglePause: function () {
+    if (SA.Map.isOpen()) { SA.Map.back(); return; }              // Esc داخل الخريطة = رجوع
     if (SA.Controls.isOpen() || SA.Controls.isEditing()) return; // داخل إعدادات التحكم
     if (this.mode === 'playing') this.pause();
     else if (this.mode === 'paused') this.resume();
+  },
+
+  // خريطة المملكة (من شاشة النتيجة)
+  toMap: function () {
+    this.mode = 'menu';
+    SA.Input.clear();
+    this.freshLevel({ levelId: this.levelId });
+    SA.Map.open(this);
   },
 
   toMenu: function () {

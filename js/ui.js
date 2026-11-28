@@ -25,7 +25,7 @@ SA.UI = (function () {
   }
 
   function show(name) {
-    ['menu', 'pause', 'result', 'board', 'controls'].forEach(function (n) { els[n].hidden = (n !== name); });
+    ['menu', 'pause', 'result', 'board', 'controls', 'mapScreen'].forEach(function (n) { els[n].hidden = (n !== (name === 'map' ? 'mapScreen' : name)); });
     var playing = (name === null);
     els.hud.hidden = !(playing || name === 'pause');
     els.touch.hidden = !(playing && touchMode);
@@ -33,7 +33,7 @@ SA.UI = (function () {
     if (name === 'menu') refreshMenu();
     if (name === 'menu' && !touchMode && els.playerName && !els.playerName.value) {
       setTimeout(function () { try { els.playerName.focus({ preventScroll: true }); } catch (e) { /* */ } }, 30);
-    } else if (name) {
+    } else if (name && name !== 'map') { // الخريطة تضع التركيز بنفسها
       var first = els[name].querySelector('.btn.primary');
       if (first && !touchMode) setTimeout(function () { try { first.focus({ preventScroll: true }); } catch (e) { /* */ } }, 30);
     } else if (document.activeElement && document.activeElement.blur) {
@@ -150,9 +150,11 @@ SA.UI = (function () {
   }
 
   // يتحقق من الاسم ثم يبدأ اللعب
+  // «ابدأ اللعب» يفتح خريطة المملكة لاختيار المنطقة
   function tryStart(app) {
     if (!validName()) return false;
-    app.start();
+    SA.Sound.unlock();
+    SA.Map.open(app);
     return true;
   }
 
@@ -184,7 +186,7 @@ SA.UI = (function () {
         'board', 'boardList', 'boardNote', 'btnBoardMenu', 'btnBoardBack', 'btnResultBoard',
         'resultScore', 'startForm', 'playerName', 'nameMsg', 'saveMsg',
         'powerChip', 'powerBar', 'powerTime', 'controls', 'btnCtrlMenu', 'btnCtrlPause',
-        'continueBox', 'btnContinue', 'continueInfo', 'menuStats', 'btnNext']
+        'continueBox', 'btnContinue', 'continueInfo', 'menuStats', 'btnNext', 'mapScreen', 'btnMapResult']
         .forEach(function (id) { els[id] = $(id); });
 
       detectTouch();
@@ -202,6 +204,7 @@ SA.UI = (function () {
       click(els.btnToMenu, function () { app.toMenu(); });
       click(els.btnAgain, function () { app.restartLevel(); });
       click(els.btnNext, function () { app.nextLevel(); });
+      click(els.btnMapResult, function () { app.toMap(); });
       click(els.btnContinue, function () { if (validName()) app.continueRun(); });
       click(els.btnResultMenu, function () { app.toMenu(); });
       click(els.btnBoardMenu, function () { openBoard('menu'); });
