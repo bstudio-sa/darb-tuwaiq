@@ -25,6 +25,8 @@ alter table public.scores drop constraint if exists scores_level_id_check;
 alter table public.scores add constraint scores_level_id_check check (level_id ~ '^[a-z0-9_-]{1,32}$');
 
 -- الصلاحيات: أي لاعب يقرأ ويضيف فقط (لا تعديل ولا حذف)
+-- (مشاريع Supabase الجديدة لا تعطي هذه الصلاحية تلقائيًا)
+grant select, insert on public.scores to anon, authenticated;
 alter table public.scores enable row level security;
 drop policy if exists "anyone can read scores" on public.scores;
 create policy "anyone can read scores" on public.scores for select using (true);

@@ -41,7 +41,7 @@ SA.CONFIG = {
    عبّيها من مشروع Supabase المجاني = لوحة واحدة لكل اللاعبين (الخطوات في README.md).
    المفتاح المطلوب هو anon/public key فقط، وهو مصمم ليكون ظاهرًا في المتصفح. */
 SA.LEADERBOARD = {
-  supabaseUrl: '',   // مثال: 'https://abcdxyz.supabase.co'
-  supabaseKey: '',   // anon public key
+  supabaseUrl: 'https://faboyohmvrgdkdvyffyu.supabase.co',   // مثال: 'https://abcdxyz.supabase.co'
+  supabaseKey: 'sb_publishable_sb_RJDsq_At05ADjQE98zg_IV9anlso',   // Publishable key (آمن للنشر)
   table: 'scores'
 };

@@ -65,8 +65,8 @@ darb-tuwaiq/
 4. انتظري دقيقة أو اثنتين، ثم يظهر الرابط: `https://اسم-المستخدم.github.io/saudi-adventures/`
 
 **بعد أي تعديل ورفع ملفات جديدة:**
-1. غيّري رقم الإصدار `?v=5` في `index.html` (مثلًا إلى `?v=6`) في كل روابط `css` و`js`.
-2. غيّري `VERSION` في أول `sw.js` (مثلًا `darb-tuwaiq-v6`)، وإلا يبقى اللاعبون على النسخة المحفوظة عندهم.
+1. غيّري رقم الإصدار `?v=6` في `index.html` (مثلًا إلى `?v=7`) في كل روابط `css` و`js`.
+2. غيّري `VERSION` في أول `sw.js` (مثلًا `darb-tuwaiq-v7`)، وإلا يبقى اللاعبون على النسخة المحفوظة عندهم.
 3. إذا أضفتِ ملفًا جديدًا، أضيفيه لقائمة `FILES` في `sw.js`. الأمر `npm run check` يتأكد من ذلك.
 
 ## التحكم
@@ -172,7 +172,7 @@ create policy "anyone can add a score" on public.scores for insert with check (t
 ```
 </details>
 
-3. من **Project Settings ← API** انسخي **Project URL** و **anon public key**.
+3. من **Project Settings ← API Keys** انسخي **Publishable key**، ومن **Data API** انسخي **Project URL**.
 4. الصقيهما في `js/config.js` داخل `SA.LEADERBOARD`، ثم ارفعي الملف المعدّل.
 5. لحذف اسم غير مناسب: Supabase ← **Table Editor** ← `scores` ← احذفي الصف. (اللاعبون يقدرون يضيفون فقط، ولا يقدرون يعدّلون أو يحذفون.)
 
@@ -197,7 +197,7 @@ create policy "anyone can add a score" on public.scores for insert with check (t
 لا تحتاجين تعديل كود اللعب، فالمحرك نفسه يبني أي مرحلة من بياناتها:
 1. انسخي `js/level1.js` باسم `js/level2.js`.
 2. داخل الملف الجديد غيّري `SA.Levels.level1` إلى `SA.Levels.level2`، و `id: 'level1'` إلى `id: 'level2'`، والاسم، ثم صممي الأرض والعملات والأعداء.
-3. في `index.html` أضيفي `<script src="js/level2.js?v=5"></script>` بعد سطر `level1.js`.
+3. في `index.html` أضيفي `<script src="js/level2.js?v=6"></script>` بعد سطر `level1.js`.
 4. في `js/config.js`: `SA.LEVEL_ORDER = ['level1', 'level2'];`
 5. في `sw.js` أضيفي `'js/level2.js'` إلى `FILES`، وغيّري `VERSION`.
 
