@@ -13,6 +13,7 @@ SA.World = (function () {
   var ICON = {
     lock: '<svg viewBox="0 0 8 9" aria-hidden="true"><rect x="2" y="0" width="4" height="1" fill="currentColor"/><rect x="1" y="1" width="1" height="3" fill="currentColor"/><rect x="6" y="1" width="1" height="3" fill="currentColor"/><rect x="0" y="4" width="8" height="5" fill="currentColor"/><rect x="3" y="5" width="2" height="2" fill="#24140c"/></svg>',
     check: '<svg viewBox="0 0 9 7" aria-hidden="true"><path fill="currentColor" d="M7 0h2v2H8v1H7v1H6v1H5v1H4v1H3V6H2V5H1V4H0V3h2v1h1v1h1V4h1V3h1V2h1z"/></svg>',
+    medal: '<svg viewBox="0 0 9 11" aria-hidden="true"><path fill="#c62a3d" d="M2 0h2v3H3V2H2zM5 0h2v2H6v1H5z"/><path fill="#8b1a2a" d="M3 2h1v1H3zM5 2h1v1H5z"/><path fill="#7a4e26" d="M3 3h3v1h1v1h1v3H7v1H6v1H3V9H2V8H1V5h1V4h1z"/><path fill="#f2c76a" d="M3 4h3v1h1v3H6v1H3V8H2V5h1z"/><path fill="#fff1c4" d="M3 5h1v1H3z"/></svg>',
     star: '<svg viewBox="0 0 9 9" aria-hidden="true"><path fill="currentColor" d="M4 0h1v2h1v1h3v1H8v1H7v1h1v3H7V8H6V7H3v1H2v1H1V6h1V5H1V4H0V3h3V2h1z"/></svg>'
   };
 
@@ -84,13 +85,14 @@ SA.World = (function () {
         '<span class="stage-frame"><canvas class="stage-thumb" aria-hidden="true"></canvas>' +
         '<span class="stage-num">' + st.n + '</span>' +
         (ss.status === 'done' ? '<span class="stage-badge ok">' + ICON.check + '</span>' : '') +
+        (ss.badge ? '<span class="stage-medal" title="وسام المرحلة">' + ICON.medal + '</span>' : '') +
         (ss.status === 'soon' || ss.status === 'locked' ? '<span class="stage-badge lock">' + ICON.lock + '</span>' : '') +
         '</span>' +
         '<span class="stage-name">' + d.name + '</span>' +
         '<span class="stage-desc">' + d.desc + '</span>' +
         '<span class="stage-meta">' + meta + '</span>';
       var label = d.name + ' — ' + ({ done: 'مكتملة', open: 'مفتوحة', soon: 'قادمة قريبًا', locked: 'مقفلة' })[ss.status];
-      if (ss.status === 'done') label += '، أعلى نتيجة ' + ss.best + (ss.bestTime ? '، أسرع وقت ' + fmtTime(ss.bestTime) : '');
+      if (ss.status === 'done') label += '، أعلى نتيجة ' + ss.best + (ss.bestTime ? '، أسرع وقت ' + fmtTime(ss.bestTime) : '') + (ss.badge ? '، معها الوسام' : '');
       b.setAttribute('aria-label', label);
       if (ss.status === 'soon' || ss.status === 'locked') b.setAttribute('aria-disabled', 'true');
       SA.SceneArt.draw(b.querySelector('canvas'), d.scene);

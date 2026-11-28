@@ -83,6 +83,10 @@ SA.Sound = (function () {
   return {
     load: loadMuted, // يُستدعى بعد تجهيز التخزين الدائم
     unlock: ensure,
+    context: ensure,          // سياق الصوت المشترك (تستخدمه الموسيقى)
+    tone: tone,
+    // مؤثرات خاصة بعالم معيّن (تُسجّلها ملفات الهوية في js/themes/) — لا تغيّر المؤثرات الأصلية
+    register: function (name, fn) { if (!FX[name]) FX[name] = fn; },
     play: function (name) {
       try { if (FX[name]) FX[name](); } catch (e) { /* تجاهل أخطاء الصوت */ }
     },
@@ -91,6 +95,7 @@ SA.Sound = (function () {
       muted = !muted;
       if (master) master.gain.value = muted ? 0 : VOLUME;
       SA.Store.set('sa_muted', muted ? '1' : '0');
+      if (SA.Music && SA.Music.sync) SA.Music.sync();
       return muted;
     }
   };

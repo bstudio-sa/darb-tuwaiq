@@ -42,6 +42,13 @@ SA.UI = (function () {
     }
   }
 
+  function syncMusic() {
+    var on = SA.Music.enabled(), t = on ? 'الموسيقى: تعمل' : 'الموسيقى: مطفأة';
+    els.btnMusicPause.textContent = t;
+    els.btnMusicMenu.textContent = t;
+    els.musicVol.disabled = !on;
+  }
+
   function syncMute() {
     var m = SA.Sound.isMuted();
     els.btnMute.classList.toggle('muted', m);
@@ -187,6 +194,7 @@ SA.UI = (function () {
         'board', 'boardList', 'boardNote', 'btnBoardMenu', 'btnBoardBack', 'btnResultBoard',
         'resultScore', 'startForm', 'playerName', 'nameMsg', 'saveMsg',
         'powerChip', 'powerBar', 'powerTime', 'controls', 'btnCtrlMenu', 'btnCtrlPause',
+        'relicChip', 'relicCount', 'relicTotal', 'shieldIco', 'btnMusicPause', 'btnMusicMenu', 'musicVol',
         'continueBox', 'btnContinue', 'continueInfo', 'menuStats', 'btnNext', 'mapScreen', 'btnMapResult', 'worldScreen', 'account', 'btnAccountMenu', 'welcome']
         .forEach(function (id) { els[id] = $(id); });
 
@@ -227,6 +235,13 @@ SA.UI = (function () {
       click(els.btnMuteMenu, toggleMute);
       click(els.btnMutePause, toggleMute);
       syncMute();
+      // الموسيقى: تشغيل/إيقاف ومستوى الصوت (منفصلة عن المؤثرات)
+      var toggleMusic = function () { SA.Sound.unlock(); SA.Music.setEnabled(!SA.Music.enabled()); syncMusic(); };
+      click(els.btnMusicPause, toggleMusic);
+      click(els.btnMusicMenu, toggleMusic);
+      els.musicVol.value = SA.Music.volume();
+      els.musicVol.addEventListener('input', function () { SA.Music.setVolume(+els.musicVol.value); });
+      syncMusic();
 
       // اختيار الشخصية
       var picks = document.querySelectorAll('.pick[data-char]');
@@ -274,6 +289,18 @@ SA.UI = (function () {
       els.powerChip.setAttribute('aria-label', 'قوة النواة: باقي ' + sec + ' ثانية');
     },
 
+    // عنصر الجمع الخاص بالعالم + مؤشر الدرع (يختفي في المراحل التي ليس فيها عنصر خاص)
+    setRelics: function (n, total, shield, R) {
+      els.relicChip.hidden = !total;
+      if (!total) return;
+      els.relicCount.textContent = n;
+      els.relicTotal.textContent = total;
+      els.shieldIco.hidden = !shield;
+      els.relicChip.classList.toggle('shielded', !!shield);
+      els.relicChip.classList.toggle('complete', n >= total);
+      els.relicChip.setAttribute('aria-label', (R ? R.name : '') + ': ' + n + ' من ' + total + (shield ? '، الدرع مفعّل' : ''));
+    },
+
     toast: function (msg) {
       els.toast.textContent = msg;
       els.toast.hidden = false;
@@ -290,14 +317,16 @@ SA.UI = (function () {
       if (win) {
         var ratio = data.total ? data.coins / data.total : 0;
         var stars = ratio >= 1 ? 3 : ratio >= 0.6 ? 2 : 1;
-        els.resultTitle.textContent = 'أحسنت! وصلت القرية';
+        els.resultTitle.textContent = data.winTitle || 'أحسنت! وصلت القرية';
         els.resultText.textContent = ratio >= 1 ? 'جمعت كل العملات. مغامرة كاملة!' : 'حاول تجمع كل العملات في المرة القادمة.';
         els.resultStars.innerHTML = STAR(stars >= 1) + STAR(stars >= 2) + STAR(stars >= 3);
         els.resultStars.hidden = false;
         els.resultStats.innerHTML =
           '<div><dt>العملات</dt><dd>' + data.coins + ' / ' + data.total + '</dd></div>' +
           '<div><dt>الوقت</dt><dd>' + fmtTime(data.time) + '</dd></div>' +
-          '<div><dt>القلوب</dt><dd>' + data.lives + '</dd></div>';
+          '<div><dt>القلوب</dt><dd>' + data.lives + '</dd></div>' +
+          (data.relicsTotal ? '<div><dt>' + data.relicName + '</dt><dd>' + data.relics + ' / ' + data.relicsTotal + '</dd></div>' : '');
+        if (data.badge) els.resultText.textContent = 'وسام «' + data.badgeName + '» + ' + data.bonus + ' نقطة. ' + els.resultText.textContent;
         els.btnAgain.textContent = 'العب مرة أخرى';
         els.btnNext.hidden = !SA.Progress.nextLevel(data.levelId || app().levelId);
       } else {
@@ -309,7 +338,7 @@ SA.UI = (function () {
         els.btnAgain.textContent = 'ابدأ من البداية';
       }
       // النقاط والحفظ التلقائي باسم اللاعب
-      lastResult = { coins: data.coins, time: data.time || 0, lives: data.lives || 0, win: win, character: data.character, levelId: data.levelId };
+      lastResult = { coins: data.coins, time: data.time || 0, lives: data.lives || 0, win: win, character: data.character, levelId: data.levelId, bonus: win ? data.bonus || 0 : 0 };
       els.resultScore.textContent = SA.Leaderboard.score(lastResult);
       autoSave(lastResult);
       show('result');

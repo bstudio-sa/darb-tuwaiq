@@ -180,6 +180,7 @@ SA.App = {
   },
 
   pause: function () {
+    SA.Music.want(null);
     if (this.mode !== 'playing') return;
     this.saveRun();
     this.mode = 'paused';
@@ -224,6 +225,7 @@ SA.App = {
   },
 
   toMenu: function () {
+    SA.Music.want(null);
     this.saveRun(); // الرجوع للقائمة من الإيقاف لا يضيّع المحاولة
     this.mode = 'menu';
     SA.Input.clear();
@@ -233,6 +235,7 @@ SA.App = {
 
   onWin: function (data) {
     if (this.mode !== 'playing') return;
+    SA.Music.want(null);
     this.mode = 'result';
     data.character = this.character;
     data.levelId = this.levelId;
@@ -244,6 +247,7 @@ SA.App = {
 
   onGameOver: function (data) {
     if (this.mode !== 'playing') return;
+    SA.Music.want(null);
     this.mode = 'result';
     data.character = this.character;
     data.levelId = this.levelId;

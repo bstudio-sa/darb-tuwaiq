@@ -44,7 +44,7 @@ SA.Worlds = (function () {
     var st = typeof id === 'string' ? stage(id) : id;
     var out = { id: st.id, status: 'locked', playable: !!st.levelId, best: null, stars: 0, bestTime: 0, reason: '' };
     var L = st.levelId ? SA.Progress.level(st.levelId) : null;
-    if (L && L.plays) { out.best = L.best; out.stars = L.stars || 0; out.bestTime = L.bestTime || 0; }
+    if (L && L.plays) { out.best = L.best; out.stars = L.stars || 0; out.bestTime = L.bestTime || 0; out.badge = !!L.badge; }
     if (completed(st)) { out.status = 'done'; return out; }
     var prevOk = reachable(st);
     if (!st.levelId) {

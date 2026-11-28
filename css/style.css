@@ -885,3 +885,19 @@ kbd {
 #accSignedOut, #accSignedIn { display: grid; gap: 6px; }
 #accSignedOut[hidden], #accSignedIn[hidden], .acc-box[hidden] { display: none; }
 #btnGuest { min-height: 44px; }
+
+/* ---------- عنصر الجمع الخاص بالعالم + الدرع ---------- */
+.relic-chip { gap: 6px; }
+.relic-chip .relic-ico { width: 18px; height: 18px; shape-rendering: crispEdges; }
+.relic-chip .shield-ico { display: inline-flex; width: 18px; height: 20px; color: #f2c76a; filter: drop-shadow(0 0 4px rgba(255, 210, 110, 0.9)); }
+.relic-chip .shield-ico[hidden] { display: none; }
+.relic-chip .shield-ico svg { width: 100%; height: 100%; shape-rendering: crispEdges; }
+.relic-chip.shielded { border-color: #f2c76a; box-shadow: 0 0 12px rgba(255, 200, 100, 0.65); }
+.relic-chip.complete { border-color: #f2b51e; }
+.stage-medal { position: absolute; bottom: 6px; right: 6px; width: 22px; height: 27px; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35)); }
+.stage-medal svg { width: 100%; height: 100%; shape-rendering: crispEdges; }
+/* الموسيقى في شاشة الإيقاف */
+.music-ctl { display: grid; gap: 6px; }
+.music-vol { display: flex; align-items: center; gap: 10px; justify-content: center; font-weight: 800; font-size: 0.85rem; color: #6b4a2e; }
+.music-vol input { width: 150px; accent-color: var(--maroon); min-height: 32px; }
+.music-vol input:disabled { opacity: 0.4; }

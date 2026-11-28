@@ -1,4 +1,4 @@
-/* مشهد اللعب: يبني المرحلة من بيانات level1.js ويدير الفيزياء والتصادمات */
+/* مشهد اللعب: يبني المرحلة من بيانات المرحلة (js/levelN.js) وهوية عالمها (js/themes/)، ويدير الفيزياء والتصادمات */
 window.SA = window.SA || {};
 
 if (window.Phaser) {
@@ -11,6 +11,9 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     this.levelId = (data && data.levelId && SA.Levels[data.levelId]) ? data.levelId : (SA.App.levelId || SA.LEVEL_ORDER[0]);
     this.L = SA.Levels[this.levelId];
     this.cfg = SA.CONFIG;
+    // هوية العالم: الواحة الأصلية إذا لم تحدد المرحلة غيرها (واحة النخيل تبقى كما هي)
+    this.theme = SA.Themes.of(this.L);
+    if (this.theme.art) this.theme.art(this);
     this.worldW = this.L.width * T;
     this.worldH = SA.ROWS * T;
 
@@ -34,7 +37,9 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     this.pitCd = 0;        // مهلة ما بين رمية وأخرى
     this.ch = (SA.App && SA.App.character) || 'boy'; // الشخصية المختارة: boy أو girl
     // ما أُخذ من المرحلة (بأرقام ترتيبه) — يُحفظ ليُسترجع بعد إغلاق التطبيق
-    this.taken = { coins: [], dates: [], gold: [], enemies: [] };
+    this.taken = { coins: [], dates: [], gold: [], enemies: [], relics: [] };
+    this.pushT = 0;        // دفعة كائن بيئي: لحظة قصيرة بدون تحكم أفقي
+    this.shield = false;
     this.saveClock = 0;
 
     this.physics.world.setBounds(0, 0, this.worldW, this.worldH + 600);
@@ -77,6 +82,10 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     this.aura = this.add.image(this.player.x, this.player.y, 'aura').setDepth(9).setVisible(false);
     this.aura.setBlendMode(Phaser.BlendModes.ADD);
 
+    // وحدات العالم (صخور، حواف هشّة، كائنات، عنصر الجمع الخاص) — فقط ما تذكره المرحلة
+    SA.Features.build(this);
+    if (!this.relicGroup) SA.UI.setRelics(0, 0);
+
     SA.UI.setCoins(0, this.totalCoins);
     SA.UI.setLives(this.lives);
     SA.UI.setPower(0, this.cfg.powerTime);
@@ -94,6 +103,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
       elapsed: Math.round(this.elapsed * 100) / 100,
       cp: this.cpReached,
       power: Math.max(0, Math.round(this.powerLeft * 10) / 10),
+      shield: !!this.shield,
       taken: JSON.parse(JSON.stringify(this.taken))
     };
   }
@@ -113,14 +123,16 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     this.enemies.getChildren().slice().forEach(function (e) { if (has(tk.enemies, e.idx)) { e.alive = false; e.destroy(); } });
     this.taken = {
       coins: (tk.coins || []).slice(), dates: (tk.dates || []).slice(),
-      gold: (tk.gold || []).slice(), enemies: (tk.enemies || []).slice()
+      gold: (tk.gold || []).slice(), enemies: (tk.enemies || []).slice(), relics: (tk.relics || []).slice()
     };
+    if (this.relicGroup) SA.Features.relics.restore(this, this.taken.relics, r.shield);
     this.coins = r.coins || 0;
     this.lives = Math.max(1, Math.min(this.cfg.maxLives, r.lives || this.cfg.lives));
     this.elapsed = r.elapsed || 0;
     if (r.cp) {
       this.cpReached = true;
       this.cpFlag.setTexture('flag_on');
+      if (this.cpBeacon) { this.tweens.killTweensOf(this.cpBeacon); this.cpBeacon.destroy(); this.cpBeacon = null; }
       this.respawnPoint = this.spawnAt(this.L.checkpoint.col);
     }
     var sp = this.respawnPoint;
@@ -176,27 +188,80 @@ SA.GameScene = class GameScene extends Phaser.Scene {
 
   /* ---------- الخلفية ---------- */
   buildBackground() {
-    var W = SA.WIDTH;
-    this.add.image(0, 0, 'sky').setOrigin(0).setScrollFactor(0).setDisplaySize(W, SA.HEIGHT).setDepth(-10);
+    var W = SA.WIDTH, self = this, th = this.theme, tr = this.L.transition;
+    // طبقات هوية أخرى تتلاشى تدريجيًا (انتقال من الواحة إلى الجروف مثلًا)
+    var from = tr ? SA.Themes.get(tr.from) : null;
+    function layerSet(t, alpha) {
+      var set = { sky: self.add.image(0, 0, t.sky).setOrigin(0).setScrollFactor(0).setDisplaySize(W, SA.HEIGHT).setDepth(-10).setAlpha(alpha), layers: [] };
+      t.layers.forEach(function (l, i) {
+        set.layers.push({ s: self.add.tileSprite(0, l.y, W, l.h, l.key).setOrigin(0).setScrollFactor(0, 1).setDepth(-7 + i).setAlpha(alpha), f: l.factor });
+      });
+      set.ground = self.add.rectangle(0, 486, W, SA.HEIGHT - 486 + SA.TOUCH_VIEW_EXTRA, t.ground).setOrigin(0).setScrollFactor(0, 1).setDepth(-6).setAlpha(alpha);
+      return set;
+    }
+    this.bgMain = layerSet(th, from ? 0 : 1);
+    this.bgFrom = from ? layerSet(from, 1) : null;
+    if (from) { this.bgFrom.sky.setDepth(-10); this.bgMain.sky.setDepth(-10); }
     this.add.image(790, 96, 'sun').setScrollFactor(0).setDepth(-9);
     this.bgClouds = this.add.tileSprite(0, 30, W, 160, 'clouds').setOrigin(0).setScrollFactor(0).setDepth(-8).setAlpha(0.9);
-    this.bgFar = this.add.tileSprite(0, 214, W, 240, 'bg_far').setOrigin(0).setScrollFactor(0, 1).setDepth(-7);
-    this.bgVillage = this.add.tileSprite(0, 220, W, 270, 'bg_village').setOrigin(0).setScrollFactor(0, 1).setDepth(-6);
-    this.add.rectangle(0, 486, W, SA.HEIGHT - 486 + SA.TOUCH_VIEW_EXTRA, 0xe6c286).setOrigin(0).setScrollFactor(0, 1).setDepth(-6);
+    // ترتيب الطبقات: سحب فوق السماء، ثم الطبقات البعيدة فالقريبة، ثم لون الأرض
+    [this.bgFrom, this.bgMain].forEach(function (set) {
+      if (!set) return;
+      set.layers.forEach(function (l, i) { l.s.setDepth(-7 + i * 0.5 + (set === self.bgMain ? 0.25 : 0)); });
+    });
+  }
+
+  // نسبة الانتقال (0 = الهوية الأولى، 1 = هوية العالم) حسب مكان الكاميرا
+  updateBackground(time) {
+    var cam = this.cameras.main, sets = [this.bgMain, this.bgFrom];
+    this.bgClouds.tilePositionX = cam.scrollX * 0.05 + time * 0.004;
+    sets.forEach(function (set) {
+      if (!set) return;
+      for (var i = 0; i < set.layers.length; i++) set.layers[i].s.tilePositionX = cam.scrollX * set.layers[i].f;
+    });
+    var tr = this.L.transition;
+    if (tr) {
+      var col = (cam.scrollX + SA.WIDTH / 2) / SA.TILE;
+      var k = Math.max(0, Math.min(1, (col - tr.fromCol) / (tr.toCol - tr.fromCol)));
+      if (k !== this.bgK) {
+        this.bgK = k;
+        // الطبقات الشفافة تمامًا تُخفى (لا تُرسم) حتى لا تثقل الجوال
+        [this.bgMain.sky, this.bgMain.ground].concat(this.bgMain.layers.map(function (l) { return l.s; })).forEach(function (o) { o.setAlpha(k).setVisible(k > 0); });
+        [this.bgFrom.sky, this.bgFrom.ground].concat(this.bgFrom.layers.map(function (l) { return l.s; })).forEach(function (o) { o.setVisible(k < 1); });
+        this.bgFrom.layers.forEach(function (l) { l.s.setAlpha(1 - k); });
+        this.bgFrom.ground.setAlpha(1 - k);
+      }
+    }
   }
 
   buildDecor() {
     var T = SA.TILE, self = this;
-    this.L.houses.forEach(function (h) {
+    (this.L.houses || []).forEach(function (h) {
       var baseCol = Math.floor(h.col);
       var y = self.groundTop(baseCol) * T;
       self.add.image(h.col * T, y + 2, h.type).setOrigin(0, 1).setDepth(-3);
     });
-    this.L.palms.forEach(function (col) {
+    (this.L.palms || []).forEach(function (col) {
       var y = self.groundTop(col) * T;
       if (y >= self.worldH) return;
       self.add.image(col * T + 16, y + 4, 'palm').setOrigin(0.5, 1).setDepth(-2);
     });
+    // زينة العالم (أشجار، صخور، أقواس...) من بيانات المرحلة
+    (this.L.decor || []).forEach(function (d) {
+      if (d.under) { self.add.image(d.col * T, d.row * T, d.key).setOrigin(0, 0).setDepth(0); return; }
+      var y = (d.row !== undefined ? d.row : self.surfaceTop(Math.floor(d.col))) * T;
+      self.add.image(d.col * T + 16, y + 3, d.key).setOrigin(0.5, 1).setDepth(d.depth !== undefined ? d.depth : -2);
+    });
+  }
+
+  // مفاتيح البلاطات لعمود معيّن (هوية العالم، أو منطقة خاصة مثل بداية المرحلة)
+  tileKeys(col) {
+    var base = this.theme.tiles, zones = this.L.tileZones || [];
+    for (var i = 0; i < zones.length; i++) {
+      var z = zones[i];
+      if (col >= z.from && col <= z.to) return { top: z.top || base.top, fill: z.fill || base.fill, block: z.block || base.block };
+    }
+    return base;
   }
 
   /* ---------- الأرض والمنصات ---------- */
@@ -208,9 +273,9 @@ SA.GameScene = class GameScene extends Phaser.Scene {
       for (c = 0; c < W; c++) {
         var v = grid[r][c];
         if (!v) continue;
-        var key;
-        if (v === 2) key = 't_brick';
-        else key = (r === 0 || grid[r - 1][c] !== 1) ? 't_sand' : 't_dirt';
+        var key, tk = this.tileKeys(c);
+        if (v === 2) key = tk.block;
+        else key = (r === 0 || grid[r - 1][c] !== 1) ? tk.top : tk.fill;
         this.add.image(c * T, r * T, key).setOrigin(0).setDepth(1);
       }
     }
@@ -218,15 +283,15 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     var extraRows = Math.ceil(SA.TOUCH_VIEW_EXTRA / T);
     for (c = 0; c < W; c++) {
       if (!grid[R - 1][c]) continue;
-      for (var er = 0; er < extraRows; er++) this.add.image(c * T, (R + er) * T, 't_dirt').setOrigin(0).setDepth(1);
+      for (var er = 0; er < extraRows; er++) this.add.image(c * T, (R + er) * T, this.tileKeys(c).fill).setOrigin(0).setDepth(1);
     }
     // الحفر: ظل داكن يوضح أنها عميقة وخطرة
     for (c = 0; c < W; c++) {
       if (this.groundTop(c) < R) continue;
-      var depthH = 3 * T + SA.TOUCH_VIEW_EXTRA;
-      this.add.rectangle(c * T, 14 * T, T, depthH, 0x7a4a26).setOrigin(0).setDepth(0);
-      this.add.rectangle(c * T, 14 * T + 24, T, depthH - 24, 0x4a2a14).setOrigin(0).setDepth(0);
-      this.add.rectangle(c * T, 14 * T + 56, T, depthH - 56, 0x2a160b).setOrigin(0).setDepth(0);
+      var depthH = 3 * T + SA.TOUCH_VIEW_EXTRA, pc = this.theme.pit;
+      this.add.rectangle(c * T, 14 * T, T, depthH, pc[0]).setOrigin(0).setDepth(0);
+      this.add.rectangle(c * T, 14 * T + 24, T, depthH - 24, pc[1]).setOrigin(0).setDepth(0);
+      this.add.rectangle(c * T, 14 * T + 56, T, depthH - 56, pc[2]).setOrigin(0).setDepth(0);
     }
     // الأجسام الفيزيائية: دمج الخلايا في مستطيلات كبيرة (أداء أفضل وبدون تعلّق عند الحواف)
     this.solids = this.physics.add.staticGroup();
@@ -254,8 +319,22 @@ SA.GameScene = class GameScene extends Phaser.Scene {
   buildMovers() {
     var T = SA.TILE, self = this;
     this.movers = this.physics.add.group({ allowGravity: false, immovable: true });
-    this.L.movers.forEach(function (m) {
+    (this.L.movers || []).forEach(function (m) {
       var w = m.len * T;
+      if (m.axis === 'y') { // منصة تطلع وتنزل (بلون صخر العالم)
+        var v = self.movers.create(m.col * T + w / 2, m.fromRow * T + 8, 'plank');
+        v.setDisplaySize(w, 16).setDepth(2);
+        if (self.theme.id !== 'oasis') v.setTint(0xd8ad72);
+        v.body.setSize(v.width, v.height);
+        v.body.allowGravity = false; v.body.immovable = true;
+        v.axis = 'y';
+        v.minY = Math.min(m.fromRow, m.toRow) * T + 8;
+        v.maxY = Math.max(m.fromRow, m.toRow) * T + 8;
+        v.speed = m.speed || 55;
+        v.lastX = v.x; v.lastY = v.y; v.dx = 0; v.dy = 0;
+        v.body.setVelocityY(-v.speed);
+        return;
+      }
       var p = self.movers.create(m.fromCol * T + w / 2, m.row * T + 8, 'plank');
       p.setDisplaySize(w, 16).setDepth(2);
       p.body.setSize(p.width, p.height);
@@ -265,7 +344,9 @@ SA.GameScene = class GameScene extends Phaser.Scene {
       p.maxX = m.toCol * T + w / 2;
       p.speed = m.speed || 70;
       p.lastX = p.x;
+      p.lastY = p.y;
       p.dx = 0;
+      p.dy = 0;
       p.body.setVelocityX(p.speed);
     });
   }
@@ -287,7 +368,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     this.totalCoins = this.coinGroup.getLength();
 
     this.dateGroup = this.physics.add.group({ allowGravity: false, immovable: true });
-    this.L.dates.forEach(function (d) {
+    (this.L.dates || []).forEach(function (d) {
       var it = self.dateGroup.create(d.col * T + 16, d.row * T + 16, 'date').setDepth(6);
       it.idx = self.dateGroup.getLength() - 1;
       it.body.allowGravity = false;
@@ -316,7 +397,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
       for (var i = 0; i < s.len; i++) {
         var col = s.col + i;
         var top = self.surfaceTop(col);
-        var sp = self.spikeGroup.create(col * T + 16, (top - 1) * T + 16, 'spikes').setDepth(3);
+        var sp = self.spikeGroup.create(col * T + 16, (top - 1) * T + 16, self.theme.tiles.spikes || 'spikes').setDepth(3);
         sp.body.setSize(26, 14, false);
         sp.body.setOffset(3, 18);
       }
@@ -342,6 +423,13 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     // نقطة الحفظ
     var cpCol = this.L.checkpoint.col;
     var cpTop = this.groundTop(cpCol) * T;
+    var cpMark = this.theme.checkpoint;
+    if (cpMark && cpMark.base) this.add.image(cpCol * T + 16, cpTop + 2, cpMark.base).setOrigin(0.5, 1).setDepth(5);
+    if (cpMark && cpMark.beacon) { // ضوء نابض يدل على نقطة الحفظ حتى يصلها اللاعب
+      this.cpBeacon = this.add.image(cpCol * T + 16, cpTop - 96, 'aura').setDepth(3).setScale(0.55, 2.4).setAlpha(0.32).setTint(0xfff0b0);
+      this.cpBeacon.setBlendMode(Phaser.BlendModes.ADD);
+      this.tweens.add({ targets: this.cpBeacon, alpha: 0.12, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    }
     this.add.image(cpCol * T + 16, cpTop, 'pole').setOrigin(0.5, 1).setDepth(4);
     this.cpFlag = this.add.image(cpCol * T + 19, cpTop - 124, 'flag_off').setOrigin(0, 0).setDepth(4);
     this.cpZone = this.add.zone(cpCol * T + 16, cpTop - 64, 40, 128);
@@ -350,7 +438,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     // بوابة النهاية
     var fCol = this.L.finish.col;
     var fTop = this.groundTop(fCol) * T;
-    this.add.image(fCol * T + 16, fTop + 2, 'gate').setOrigin(0.5, 1).setDepth(-1);
+    this.add.image(fCol * T + 16, fTop + 2, this.theme.finish || 'gate').setOrigin(0.5, 1).setDepth(-1);
     this.add.image(fCol * T - 50, fTop, 'pole').setOrigin(0.5, 1).setScale(1, 1.5).setDepth(4);
     this.finishFlag = this.add.image(fCol * T - 47, fTop - 188, 'flag_big').setOrigin(0, 0).setDepth(4);
     this.finishZone = this.add.zone(fCol * T + 16, fTop - 80, 48, 160);
@@ -570,6 +658,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     if (this.cpReached || this.dead) return;
     this.cpReached = true;
     this.cpFlag.setTexture('flag_on');
+    if (this.cpBeacon) { this.tweens.killTweensOf(this.cpBeacon); this.cpBeacon.destroy(); this.cpBeacon = null; }
     this.respawnPoint = this.spawnAt(this.L.checkpoint.col);
     SA.Sound.play('checkpoint');
     SA.UI.toast('نقطة حفظ: ستكمل من هنا إذا خسرت محاولة');
@@ -587,13 +676,22 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     this.tweens.add({ targets: this.finishFlag, y: this.finishFlag.y - 10, duration: 300, yoyo: true, repeat: 2 });
     var self = this;
     this.time.delayedCall(1300, function () {
-      SA.App.onWin({ coins: self.coins, total: self.totalCoins, time: self.elapsed, lives: self.lives });
+      var win = { coins: self.coins, total: self.totalCoins, time: self.elapsed, lives: self.lives };
+      if (self.relicGroup) { // عنصر الجمع الخاص بالعالم والوسام
+        var R = self.theme.relic;
+        win.relics = self.relicsGot; win.relicsTotal = self.relicTotal; win.relicName = R.name;
+        win.badge = self.relicsGot >= self.relicTotal; win.badgeName = R.badge;
+        win.bonus = win.badge ? R.bonus : 0;
+      }
+      if (self.L.winTitle) win.winTitle = self.L.winTitle;
+      SA.App.onWin(win);
     });
   }
 
   hurt() {
     if (SA.App.mode !== 'playing') return;
     if (this.dead || this.won || this.time.now < this.invulnUntil) return;
+    if (this.absorbHit && this.absorbHit()) return; // درع العالم (حجر طويق مثلًا)
     this.loseLife(false);
   }
 
@@ -654,10 +752,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
   /* ---------- التحديث كل إطار ---------- */
   update(time, delta) {
     var dt = Math.min(delta, 50) / 1000;
-    var cam = this.cameras.main;
-    this.bgClouds.tilePositionX = cam.scrollX * 0.05 + time * 0.004;
-    this.bgFar.tilePositionX = cam.scrollX * 0.15;
-    this.bgVillage.tilePositionX = cam.scrollX * 0.35;
+    this.updateBackground(time);
 
     this.updateMovers();
     this.updateEnemies();
@@ -672,18 +767,43 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     }
     this.updatePlayer(dt, playing);
     this.updatePower(dt, playing);
+    if (this.features.length) SA.Features.update(this, dt);
+    // موسيقى العالم أثناء اللعب فقط (واحة النخيل بدون موسيقى)
+    SA.Music.want(playing && !this.won && this.theme.music ? this.theme.music : null);
   }
 
   updateMovers() {
     this.movers.getChildren().forEach(function (m) {
       m.dx = m.x - m.lastX; // كم تحركت المنصة في هذا الإطار
       m.lastX = m.x;
+      if (m.axis === 'y') {
+        m.dy = m.y - m.lastY;
+        m.lastY = m.y;
+        if (m.y <= m.minY && m.body.velocity.y <= 0) m.body.setVelocityY(m.speed);
+        else if (m.y >= m.maxY && m.body.velocity.y >= 0) m.body.setVelocityY(-m.speed);
+        return;
+      }
       if (m.x <= m.minX && m.body.velocity.x <= 0) m.body.setVelocityX(m.speed);
       else if (m.x >= m.maxX && m.body.velocity.x >= 0) m.body.setVelocityX(-m.speed);
     });
     // تحريك اللاعب مع المنصة التي يقف عليها
-    var p = this.player;
-    if (this.riding && !this.dead && p.body.enable) p.x += this.riding.dx;
+    var p = this.player, pb = p.body;
+    // المنصة التي تطلع وتنزل: اللاعب ثابت عليها في الاتجاهين (بدون اهتزاز ولا انفصال) ما لم يقفز
+    if (!this.riding && !this.dead && pb.enable) {
+      var self = this;
+      this.movers.getChildren().forEach(function (m) {
+        if (m.axis !== 'y' || self.riding) return;
+        var mb = m.body;
+        if (pb.right > mb.left + 2 && pb.x < mb.right - 2 && Math.abs(pb.bottom - (mb.top - m.dy)) <= 6 && pb.velocity.y >= mb.velocity.y - 40) self.riding = m;
+      });
+    }
+    if (this.riding && !this.dead && pb.enable) {
+      p.x += this.riding.dx;
+      if (this.riding.axis === 'y' && pb.velocity.y >= this.riding.body.velocity.y - 40) {
+        p.y += this.riding.body.top - pb.bottom;   // يلتصق بسطحها
+        pb.setVelocityY(this.riding.body.velocity.y);
+      }
+    }
     this.onMover = this.riding;
     this.riding = null;
   }
@@ -747,13 +867,17 @@ SA.GameScene = class GameScene extends Phaser.Scene {
       if (this.spinTween && b.velocity.y >= 0) { this.spinTween.stop(); this.spinTween = null; p.setAngle(0); }
     }
 
-    // حركة أفقية بتسارع سلس
-    var target = dir * cfg.runSpeed;
-    var accel = onGround ? cfg.groundAccel : cfg.airAccel;
+    // حركة أفقية بتسارع سلس (تتوقف لحظة قصيرة فقط أثناء دفعة كائن بيئي)
     var vx = b.velocity.x;
-    if (vx < target) vx = Math.min(target, vx + accel * dt);
-    else if (vx > target) vx = Math.max(target, vx - accel * dt);
-    b.setVelocityX(vx);
+    if (this.pushT > 0) {
+      this.pushT -= dt;
+    } else {
+      var target = dir * cfg.runSpeed;
+      var accel = onGround ? cfg.groundAccel : cfg.airAccel;
+      if (vx < target) vx = Math.min(target, vx + accel * dt);
+      else if (vx > target) vx = Math.max(target, vx - accel * dt);
+      b.setVelocityX(vx);
+    }
     if (dir !== 0) p.setFlipX(dir < 0);
 
     // القفز مع سماحية الحافة وذاكرة الضغطة

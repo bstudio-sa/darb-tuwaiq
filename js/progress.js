@@ -69,6 +69,7 @@ SA.Progress = (function () {
         a.stars = Math.max(a.stars || 0, +b.stars || 0);
         a.wins = Math.max(a.wins || 0, +b.wins || 0);
         a.plays = Math.max(a.plays || 0, +b.plays || 0);
+        if (b.badge) a.badge = true;
         var t1 = a.bestTime || 0, t2 = +b.bestTime || 0;
         a.bestTime = t1 && t2 ? Math.min(t1, t2) : (t1 || t2);
         p.levels[id] = a;
@@ -113,6 +114,7 @@ SA.Progress = (function () {
         if (!L.bestTime || d.time < L.bestTime) L.bestTime = Math.round(d.time * 10) / 10;
         var ratio = d.total ? d.coins / d.total : 0;
         L.stars = Math.max(L.stars, ratio >= 1 ? 3 : ratio >= 0.6 ? 2 : 1);
+        if (d.badge) L.badge = true; // وسام العالم (مثل «مستكشف طويق»)
         var nx = nextLevel(id);
         if (nx && p.unlocked.indexOf(nx) < 0) p.unlocked.push(nx);
       }
