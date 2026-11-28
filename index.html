@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700;800&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
 <!--APP-START-->
@@ -29,6 +29,13 @@
       <span class="count"><span id="coinCount">0</span><small> / <span id="coinTotal">0</span></small></span>
     </div>
     <div class="chip" id="hearts" role="img" aria-label="المحاولات"></div>
+    <!-- مؤقت قوة النواة (يظهر بعد أكل التمرة الذهبية) -->
+    <div class="chip power-chip" id="powerChip" hidden>
+      <svg class="pit-ico" viewBox="0 0 6 4" aria-hidden="true"><rect x="1" y="0" width="4" height="4" fill="#5a2210"/><rect x="0" y="1" width="6" height="2" fill="#5a2210"/><rect x="1" y="1" width="4" height="2" fill="#8b3a1a"/><rect x="2" y="1" width="2" height="1" fill="#c9703c"/></svg>
+      <span class="power-label">قوة النواة</span>
+      <span class="power-bar" aria-hidden="true"><i id="powerBar"></i></span>
+      <span class="power-time" id="powerTime" aria-label="الوقت المتبقي بالثواني">60</span>
+    </div>
     <div class="hud-spacer"></div>
     <button class="icon-btn" id="btnMute" type="button" aria-label="كتم الصوت" title="كتم الصوت">
       <svg class="ico-on" viewBox="0 0 11 10" aria-hidden="true" fill="currentColor"><rect x="0" y="3" width="2" height="4"/><rect x="2" y="2" width="1" height="6"/><rect x="3" y="1" width="1" height="8"/><rect x="4" y="0" width="1" height="10"/><rect x="7" y="2" width="1" height="6"/><rect x="9" y="1" width="1" height="8"/></svg>
@@ -42,16 +49,26 @@
   <div id="toast" hidden></div>
 
   <!-- أزرار اللمس (تظهر على الجوال فقط) -->
+  <!-- كل زر يُوضع بمكانه من js/controls.js (الحجم والشفافية والمكان قابلة للتخصيص) -->
   <div id="touch" dir="ltr" hidden>
-    <div class="dpad">
-      <button class="tbtn" type="button" data-act="left" aria-label="يسار">
-        <svg viewBox="0 0 7 8" aria-hidden="true" fill="currentColor"><rect x="0" y="3" width="2" height="2"/><rect x="2" y="2" width="2" height="4"/><rect x="4" y="1" width="2" height="6"/><rect x="6" y="0" width="1" height="8"/></svg>
-      </button>
-      <button class="tbtn" type="button" data-act="right" aria-label="يمين">
-        <svg viewBox="0 0 7 8" aria-hidden="true" fill="currentColor"><rect x="5" y="3" width="2" height="2"/><rect x="3" y="2" width="2" height="4"/><rect x="1" y="1" width="2" height="6"/><rect x="0" y="0" width="1" height="8"/></svg>
-      </button>
-    </div>
+    <button class="tbtn" type="button" data-act="left" aria-label="يسار">
+      <svg viewBox="0 0 7 8" aria-hidden="true" fill="currentColor"><rect x="0" y="3" width="2" height="2"/><rect x="2" y="2" width="2" height="4"/><rect x="4" y="1" width="2" height="6"/><rect x="6" y="0" width="1" height="8"/></svg>
+    </button>
+    <button class="tbtn" type="button" data-act="right" aria-label="يمين">
+      <svg viewBox="0 0 7 8" aria-hidden="true" fill="currentColor"><rect x="5" y="3" width="2" height="2"/><rect x="3" y="2" width="2" height="4"/><rect x="1" y="1" width="2" height="6"/><rect x="0" y="0" width="1" height="8"/></svg>
+    </button>
     <button class="tbtn jump" type="button" data-act="jump" aria-label="قفز">قفز</button>
+    <button class="tbtn throw" type="button" data-act="throw" aria-label="رمي النواة"><svg class="pit-ico" viewBox="0 0 6 4" aria-hidden="true"><rect x="1" y="0" width="4" height="4" fill="#5a2210"/><rect x="0" y="1" width="6" height="2" fill="#5a2210"/><rect x="1" y="1" width="4" height="2" fill="#8b3a1a"/><rect x="2" y="1" width="2" height="1" fill="#c9703c"/></svg><span>رمي</span></button>
+  </div>
+
+  <!-- وضع تحريك الأزرار -->
+  <div id="ctrlZone" hidden><span>منطقة الشخصية</span></div>
+  <div id="ctrlBar" hidden>
+    <p>اسحب أي زر إلى المكان المريح لك</p>
+    <div class="actions">
+      <button class="btn ghost" id="btnEditReset" type="button">الأماكن الافتراضية</button>
+      <button class="btn primary" id="btnEditDone" type="button">تم</button>
+    </div>
   </div>
 
   <!-- شاشة البداية -->
@@ -83,13 +100,16 @@
       <div class="help help-keys">
         <div><kbd>← →</kbd><span>أو</span><kbd>A D</kbd><span>للمشي</span></div>
         <div><kbd>Space</kbd><span>للقفز</span></div>
+        <div><kbd>Space</kbd><span>مرة ثانية في الهواء = قفزة مزدوجة</span></div>
+        <div><kbd>F</kbd><span>رمي النواة (بعد التمرة الذهبية)</span></div>
         <div><kbd>Esc</kbd><span>إيقاف مؤقت</span></div>
         <div><span>اقفز فوق العقرب لتهزمه</span></div>
       </div>
-      <p class="help-touch">الأزرار يسار الشاشة للمشي، وزر «قفز» يمينها. اضغط مطولًا لتقفز أعلى.</p>
+      <p class="help-touch">الأزرار يسار الشاشة للمشي، وزر «قفز» يمينها. اضغط «قفز» مرة ثانية في الهواء لقفزة مزدوجة. كُل التمرة الذهبية ليظهر زر «رمي» وترمي النوى على العقارب.</p>
       <p class="rotate-hint">للعب أفضل: أدر الجوال بالعرض</p>
       <div class="actions">
         <button class="btn ghost" id="btnBoardMenu" type="button">لوحة الأبطال</button>
+        <button class="btn ghost" id="btnCtrlMenu" type="button">إعدادات التحكم</button>
         <button class="btn ghost" id="btnMuteMenu" type="button">الصوت: يعمل</button>
       </div>
     </div>
@@ -103,6 +123,7 @@
         <button class="btn primary" id="btnResume" type="button">متابعة</button>
         <button class="btn" id="btnRestart" type="button">إعادة المرحلة</button>
         <button class="btn" id="btnMutePause" type="button">الصوت: يعمل</button>
+        <button class="btn" id="btnCtrlPause" type="button">إعدادات التحكم</button>
         <button class="btn ghost" id="btnToMenu" type="button">الشاشة الرئيسية</button>
       </div>
     </div>
@@ -137,6 +158,42 @@
     </div>
   </div>
 
+  <!-- إعدادات التحكم (أزرار اللمس) -->
+  <div id="controls" class="screen scrollable" hidden>
+    <div class="panel ctrl-panel">
+      <h2>إعدادات التحكم</h2>
+      <p class="ctrl-note">لأزرار اللمس على الجوال والتابلت، وتُحفظ على هذا الجهاز فقط.</p>
+      <fieldset class="seg">
+        <legend>حجم الأزرار</legend>
+        <div class="seg-row">
+          <button class="seg-btn" type="button" data-size="small" aria-pressed="false">صغير</button>
+          <button class="seg-btn" type="button" data-size="medium" aria-pressed="true">متوسط</button>
+          <button class="seg-btn" type="button" data-size="large" aria-pressed="false">كبير</button>
+        </div>
+      </fieldset>
+      <div class="ctrl-field">
+        <label for="ctrlOpacity">شفافية الأزرار</label>
+        <div class="range-row">
+          <span class="range-end">شفافة</span>
+          <input id="ctrlOpacity" type="range" min="25" max="100" step="5" value="100">
+          <span class="range-end">واضحة</span>
+          <output id="ctrlOpacityOut" for="ctrlOpacity">100%</output>
+        </div>
+      </div>
+      <div class="ctrl-preview" dir="ltr" aria-hidden="true">
+        <span class="tbtn sample"><svg viewBox="0 0 7 8" fill="currentColor"><rect x="0" y="3" width="2" height="2"/><rect x="2" y="2" width="2" height="4"/><rect x="4" y="1" width="2" height="6"/><rect x="6" y="0" width="1" height="8"/></svg></span>
+        <span class="tbtn sample"><svg viewBox="0 0 7 8" fill="currentColor"><rect x="5" y="3" width="2" height="2"/><rect x="3" y="2" width="2" height="4"/><rect x="1" y="1" width="2" height="6"/><rect x="0" y="0" width="1" height="8"/></svg></span>
+        <span class="tbtn sample jump">قفز</span>
+      </div>
+      <div class="actions stack">
+        <button class="btn" id="btnCtrlMove" type="button">تحريك أماكن الأزرار</button>
+        <button class="btn ghost" id="btnCtrlReset" type="button">إعادة الإعدادات الافتراضية</button>
+        <button class="btn primary" id="btnCtrlBack" type="button">رجوع</button>
+      </div>
+      <p class="ctrl-msg" id="ctrlMsg" role="status"></p>
+    </div>
+  </div>
+
   <!-- إذا لم تُحمّل مكتبة Phaser -->
   <div id="loadError" class="screen scrollable" hidden>
     <div class="panel">
@@ -152,16 +209,17 @@
 <script>window.Phaser || document.write('<script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"><\/script>');</script>
 
 <!--GAME-SCRIPTS-START-->
-<script src="js/config.js?v=3"></script>
-<script src="js/level1.js?v=3"></script>
-<script src="js/art.js?v=3"></script>
-<script src="js/audio.js?v=3"></script>
-<script src="js/input.js?v=3"></script>
-<script src="js/leaderboard.js?v=3"></script>
-<script src="js/ui.js?v=3"></script>
-<script src="js/scenes/BootScene.js?v=3"></script>
-<script src="js/scenes/GameScene.js?v=3"></script>
-<script src="js/main.js?v=3"></script>
+<script src="js/config.js?v=4"></script>
+<script src="js/level1.js?v=4"></script>
+<script src="js/art.js?v=4"></script>
+<script src="js/audio.js?v=4"></script>
+<script src="js/input.js?v=4"></script>
+<script src="js/leaderboard.js?v=4"></script>
+<script src="js/ui.js?v=4"></script>
+<script src="js/controls.js?v=4"></script>
+<script src="js/scenes/BootScene.js?v=4"></script>
+<script src="js/scenes/GameScene.js?v=4"></script>
+<script src="js/main.js?v=4"></script>
 <!--GAME-SCRIPTS-END-->
 </body>
 </html>
