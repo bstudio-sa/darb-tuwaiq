@@ -672,7 +672,7 @@ kbd {
 .mcard[hidden] { display: none; }
 .mcard.pop { animation: cardIn 0.25s ease-out; }
 @keyframes cardIn { from { transform: translate(-50%, 24px); opacity: 0; } }
-.mcard-thumb { width: 144px; height: 81px; flex: none; align-self: center; image-rendering: pixelated; border: 3px solid var(--maroon-d); border-radius: 4px; background: #8fd0ee; }
+.mcard-thumb { box-sizing: border-box; width: 144px; height: 81px; flex: none; align-self: center; image-rendering: pixelated; border: 3px solid var(--maroon-d); border-radius: 4px; background: #8fd0ee; }
 .mcard-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .mcard-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-inline-end: 26px; }
 .mcard-head h3 { margin: 0; font-family: var(--f-display); font-weight: 400; color: var(--maroon); font-size: 1.3rem; line-height: 1.15; }

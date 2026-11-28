@@ -65,8 +65,8 @@ darb-tuwaiq/
 4. انتظري دقيقة أو اثنتين، ثم يظهر الرابط: `https://اسم-المستخدم.github.io/saudi-adventures/`
 
 **بعد أي تعديل ورفع ملفات جديدة:**
-1. غيّري رقم الإصدار `?v=7` في `index.html` (مثلًا إلى `?v=8`) في كل روابط `css` و`js`.
-2. غيّري `VERSION` في أول `sw.js` (مثلًا `darb-tuwaiq-v8`)، وإلا يبقى اللاعبون على النسخة المحفوظة عندهم.
+1. غيّري رقم الإصدار `?v=8` في `index.html` (مثلًا إلى `?v=9`) في كل روابط `css` و`js`.
+2. غيّري `VERSION` في أول `sw.js` (مثلًا `darb-tuwaiq-v9`)، وإلا يبقى اللاعبون على النسخة المحفوظة عندهم.
 3. إذا أضفتِ ملفًا جديدًا، أضيفيه لقائمة `FILES` في `sw.js`. الأمر `npm run check` يتأكد من ذلك.
 
 ## التحكم
@@ -208,7 +208,7 @@ create policy "anyone can add a score" on public.scores for insert with check (t
 لا تحتاجين تعديل كود اللعب، فالمحرك نفسه يبني أي مرحلة من بياناتها:
 1. انسخي `js/level1.js` باسم `js/level2.js`.
 2. داخل الملف الجديد غيّري `SA.Levels.level1` إلى `SA.Levels.level2`، و `id: 'level1'` إلى `id: 'level2'`، والاسم، ثم صممي الأرض والعملات والأعداء.
-3. في `index.html` أضيفي `<script src="js/level2.js?v=7"></script>` بعد سطر `level1.js`.
+3. في `index.html` أضيفي `<script src="js/level2.js?v=8"></script>` بعد سطر `level1.js`.
 4. في `js/config.js`: `SA.LEVEL_ORDER = ['level1', 'level2'];`
 5. في `sw.js` أضيفي `'js/level2.js'` إلى `FILES`، وغيّري `VERSION`.
 
