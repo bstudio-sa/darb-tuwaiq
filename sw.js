@@ -3,7 +3,7 @@
   (في تطبيق Android / iOS الملفات داخل التطبيق أصلًا، ولا يُستخدم هذا الملف.)
   عند أي تحديث للعبة: غيّري رقم VERSION حتى تتحدث النسخة المحفوظة عند اللاعبين.
 */
-var VERSION = 'darb-tuwaiq-v12';
+var VERSION = 'darb-tuwaiq-v13';
 var FILES = [
   './',
   'index.html',

@@ -3,7 +3,7 @@
   ------------------------------------------------------------
   قصور وبيوت طينية نجدية بشرفات مثلثة وفتحات تهوية مثلثة، وأخشاب الأثل البارزة من الجدران،
   وأبواب خشبية مزخرفة، ونخيل وادي حنيفة. الوقت: عصر ذهبي.
-  اللعب: التنقل بين الأسطح والأزقة، أخشاب بارزة يُصعد عليها، طوب طيني يتساقط من الشرفات،
+  اللعب: التنقل بين الأسطح والأزقة، أخشاب بارزة يُصعد عليها،
   حواف أسطح متهالكة، وساقيات ماء بين البيوت.
   العنصر الخاص: دلّة القهوة النجدية — نشاط وسرعة مؤقتة. جمعها كلها = وسام «ضيف الدرعية».
 */
@@ -82,11 +82,6 @@ window.SA = window.SA || {};
       for (var i = 0; i < 5; i++) { var x = 1 + i * 3; for (var y = 6 + (i % 2) * 2; y < 15; y++) px(c, y < 9 ? '#9a8a5a' : '#7a6a40', x + Math.round((y - 6) * 0.15 * (i % 2 ? 1 : -1)), y); }
       px(c, '#5a4a2a', 0, 15, 16, 1);
     });
-    lowRes(scene, 'tf_brick', 14, 10, 2, function (c) {
-      px(c, MUD.b, 0, 1, 14, 8); px(c, MUD.a, 1, 1, 12, 2); px(c, MUD.light, 1, 1, 5, 1); px(c, MUD.dark, 0, 9, 14, 1); px(c, '#7a5230', 6, 4, 1, 3); px(c, MUD.straw, 3, 5, 2, 1);
-    });
-    lowRes(scene, 'tf_pebble', 3, 3, 2, function (c) { px(c, MUD.b, 0, 0, 3, 3); px(c, MUD.light, 0, 0, 1, 1); });
-    K.shadow(scene, 'tf_shadow');
     // زينة: باب نجدي مزخرف، جرّة فخار، نخلة صغيرة، حمام
     lowRes(scene, 'tf_door', 20, 30, 3, function (c) {
       px(c, MUD.c, 0, 0, 20, 30); px(c, '#6e4524', 3, 4, 14, 26); px(c, '#8b5a2e', 4, 5, 12, 25);
@@ -150,7 +145,7 @@ window.SA = window.SA || {};
     sky: 'tf_sky',
     layers: [{ key: 'tf_far', y: 196, h: 280, factor: 0.15 }, { key: 'tf_mid', y: 190, h: 300, factor: 0.35 }],
     ground: 0xd9b07a,
-    tiles: { top: 'tf_top', fill: 'tf_fill', block: 'tf_block', crumble: 'tf_crumble', beam: 'tf_beam', spikes: 'tf_spikes', rock: 'tf_brick', shadow: 'tf_shadow', pebble: 'tf_pebble' },
+    tiles: { top: 'tf_top', fill: 'tf_fill', block: 'tf_block', crumble: 'tf_crumble', beam: 'tf_beam', spikes: 'tf_spikes' },
     pit: [0x4f8fb0, 0x2f6a8a, 0x1c4560], // ساقيات ماء بين البيوت
     finish: 'tf_gate',
     checkpoint: { base: 'tf_jar', beacon: true },
@@ -161,13 +156,11 @@ window.SA = window.SA || {};
       badgeText: 'جمعت دلال القهوة الثلاث! وسام «ضيف الدرعية»',
       sound: 'tf_dalla'
     },
-    sounds: { rumble: 'tf_crack', crash: 'tf_thud', crumble: 'tf_crumble' },
+    sounds: { crumble: 'tf_crumble' },
     music: 'turaif'
   });
 
   var tone = SA.Sound.tone;
-  SA.Sound.register('tf_crack', function () { tone({ freq: 220, to: 160, dur: 0.12, vol: 0.12, type: 'square' }); tone({ freq: 180, to: 120, dur: 0.12, vol: 0.1, type: 'square', delay: 0.15 }); });
-  SA.Sound.register('tf_thud', function () { tone({ freq: 130, to: 50, dur: 0.25, vol: 0.28, type: 'square' }); });
   SA.Sound.register('tf_crumble', function () { [260, 200, 150].forEach(function (f, i) { tone({ freq: f, to: f * 0.7, dur: 0.07, vol: 0.11, type: 'triangle', delay: i * 0.05 }); }); });
   SA.Sound.register('tf_dalla', function () { [784, 988, 1319, 988, 1568].forEach(function (f, i) { tone({ freq: f, dur: 0.14, vol: 0.16, delay: i * 0.06, type: 'triangle' }); }); });
 
