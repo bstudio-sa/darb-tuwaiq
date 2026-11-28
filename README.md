@@ -19,6 +19,7 @@ darb-tuwaiq/
 ├── resources/              مصدر أيقونة التطبيق وشاشة البداية (Capacitor)
 ├── supabase/schema.sql     جدول لوحة الأبطال العامة
 ├── supabase/progress.sql   مزامنة التقدم برمز التقدّم (دالتان + جدول مقفل)
+├── supabase/accounts.sql   تقدّم اللاعبين المسجّلين بحساب Google / Apple
 ├── scripts/                build-web.mjs (تجهيز www/) و patch-native.mjs (إعدادات Android/iOS)
 ├── package.json / capacitor.config.json   مشروع تطبيق الجوال
 └── js/
@@ -29,6 +30,7 @@ darb-tuwaiq/
     ├── scenes-art.js       رسم مشاهد المناطق والمراحل Pixel Art بالكود
     ├── map.js / map-geo.js خريطة المملكة (الواجهة + الحدود)
     ├── world.js            شاشة العالم وقائمة مراحله
+    ├── auth.js             تسجيل الدخول بـ Google / Apple أو كضيف
     ├── profile.js          رمز التقدّم ومزامنة التقدم مع Supabase
     ├── account.js          شاشة «تقدّمي»
     ├── storage.js          التخزين الدائم (localStorage + Capacitor Preferences في التطبيق)
@@ -218,6 +220,14 @@ create policy "anyone can add a score" on public.scores for insert with check (t
 - حاليًا المرحلة الوحيدة القابلة للعب هي «واحة النخيل» (المرحلة الأولى)، وبقية المراحل «قادمة».
 - الحالات تُحسب من التقدم المحفوظ (`js/worlds.js`)، فإضافة مرحلة لا تحتاج أي تعديل في الواجهات.
 
+## تسجيل الدخول (Google / Apple / ضيف)
+- أول فتح تظهر شاشة: «الدخول بحساب Google»، و«الدخول بحساب Apple»، و«المتابعة كضيف». الدخول اختياري.
+- الضيف يلعب عادي، ويقدر يسجّل لاحقًا من «تقدّمي»، وينتقل تقدّمه لحسابه بدون ما يضيع شيء.
+- المسجّل يرجع له تقدّمه تلقائيًا على أي جهاز يسجّل منه. تسجيل الخروج يرفع آخر تقدّم أولًا، ثم يمسحه من الجهاز (يبقى في الحساب).
+- أزرار Google وApple تظهر فقط إذا كانت مفعّلة في Supabase → Authentication → Providers، فلا يلزم تعديل الكود عند تفعيل Apple.
+- يتطلب تشغيل `supabase/accounts.sql` مرة واحدة، وضبط Authentication → URL Configuration على رابط الموقع.
+- داخل تطبيق الجوال (Capacitor) الدخول غير مفعّل بعد؛ يُجهَّز مع نشر التطبيق في المتاجر. الملف: `js/auth.js`.
+
 ## رمز التقدّم والمزامنة
 - كل لاعب له «رمز تقدّم» سري بشكل `XXXX-XXXX-XXXX` يظهر في شاشة «تقدّمي» مع إحصاءاته.
 - التقدم يُحفظ على الجهاز أولًا دائمًا (يعمل بدون إنترنت)، ثم يُزامَن تلقائيًا عند الفتح، وبعد كل فوز، وعند رجوع الإنترنت.
@@ -228,7 +238,7 @@ create policy "anyone can add a score" on public.scores for insert with check (t
 لا تحتاجين تعديل كود اللعب، فالمحرك نفسه يبني أي مرحلة من بياناتها:
 1. انسخي `js/level1.js` باسم `js/level2.js`.
 2. داخل الملف الجديد غيّري `SA.Levels.level1` إلى `SA.Levels.level2`، و `id: 'level1'` إلى `id: 'level2'`، والاسم، ثم صممي الأرض والعملات والأعداء.
-3. في `index.html` أضيفي `<script src="js/level2.js?v=9"></script>` بعد سطر `level1.js`.
+3. في `index.html` أضيفي `<script src="js/level2.js?v=10"></script>` بعد سطر `level1.js`.
 4. في `js/worlds-data.js` ضعي `levelId: 'level2'` في المرحلة المطلوبة (مثل «حافة طويق»). ترتيب المراحل يُحسب تلقائيًا.
 5. في `sw.js` أضيفي `'js/level2.js'` إلى `FILES`، وغيّري `VERSION`.
 

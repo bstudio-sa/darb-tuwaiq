@@ -19,7 +19,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- كل الملفات داخل المشروع (بدون CDN ولا Google Fonts) حتى تعمل اللعبة بدون إنترنت -->
-  <link rel="stylesheet" href="css/style.css?v=9">
+  <link rel="stylesheet" href="css/style.css?v=10">
 </head>
 <body>
 <!--APP-START-->
@@ -240,18 +240,50 @@
     <div id="worldChars" class="world-chars" hidden aria-hidden="true"><canvas></canvas><canvas></canvas></div>
   </div>
 
-  <!-- تقدّمي: رمز التقدّم والمزامنة (js/account.js + js/profile.js) -->
+  <!-- أول فتح: الدخول بـ Google / Apple أو المتابعة كضيف (js/auth.js) -->
+  <div id="welcome" class="screen scrollable" hidden>
+    <div class="panel welcome-panel">
+      <p class="eyebrow" lang="en">TUWAIQ TRAIL</p>
+      <h1 class="game-title">درب طويق</h1>
+      <div class="title-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+      <p class="menu-desc">سجّل دخولك ليُحفظ تقدّمك في حسابك ويرجع لك على أي جهاز.</p>
+      <div class="auth-btns">
+        <button class="btn prov prov-google" data-provider="google" type="button" hidden><svg class="prov-ico" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg><span>الدخول بحساب Google</span></button>
+        <button class="btn prov prov-apple" data-provider="apple" type="button" hidden><svg class="prov-ico" viewBox="0 0 814 1000" aria-hidden="true"><path fill="currentColor" d="M788 341c-6 4-108 62-108 190 0 149 131 201 135 203-1 3-21 72-69 142-43 62-88 124-156 124s-86-40-164-40c-77 0-104 41-167 41s-106-57-156-128C45 791 0 666 0 548 0 357 124 256 247 256c65 0 120 43 161 43 39 0 100-45 174-45 28 0 129 2 196 87zM555 158c31-37 53-88 53-140 0-7-1-14-2-20-50 2-110 34-146 76-28 32-55 83-55 135 0 8 1 16 2 18 3 1 9 2 14 2 45 0 102-30 134-71z"/></svg><span>الدخول بحساب Apple</span></button>
+        <button class="btn ghost" id="btnGuest" type="button">المتابعة كضيف</button>
+      </div>
+      <p class="acc-hint">الضيف يلعب عادي وتقدّمه محفوظ على جهازه، ويقدر يسجّل دخوله لاحقًا من «تقدّمي» بدون ما يضيع شيء.</p>
+    </div>
+  </div>
+
+  <!-- تقدّمي: الحساب، ورمز التقدّم، والمزامنة (js/account.js + js/profile.js) -->
   <div id="account" class="screen scrollable" hidden>
     <div class="panel acc-panel">
       <h2>تقدّمي</h2>
       <div class="acc-stats" id="accStats"></div>
-      <div class="acc-box">
+      <div class="acc-box" id="accAuth" hidden>
+        <div id="accSignedOut">
+          <p class="acc-label">احفظ تقدّمك في حسابك</p>
+          <p class="acc-hint">سجّل دخولك ويرجع لك تقدّمك على أي جهاز. تقدّمك الحالي ينتقل للحساب.</p>
+          <div class="auth-btns">
+            <button class="btn prov prov-google" data-provider="google" type="button" hidden><svg class="prov-ico" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg><span>الدخول بحساب Google</span></button>
+            <button class="btn prov prov-apple" data-provider="apple" type="button" hidden><svg class="prov-ico" viewBox="0 0 814 1000" aria-hidden="true"><path fill="currentColor" d="M788 341c-6 4-108 62-108 190 0 149 131 201 135 203-1 3-21 72-69 142-43 62-88 124-156 124s-86-40-164-40c-77 0-104 41-167 41s-106-57-156-128C45 791 0 666 0 548 0 357 124 256 247 256c65 0 120 43 161 43 39 0 100-45 174-45 28 0 129 2 196 87zM555 158c31-37 53-88 53-140 0-7-1-14-2-20-50 2-110 34-146 76-28 32-55 83-55 135 0 8 1 16 2 18 3 1 9 2 14 2 45 0 102-30 134-71z"/></svg><span>الدخول بحساب Apple</span></button>
+          </div>
+        </div>
+        <div id="accSignedIn" hidden>
+          <p class="acc-label">مسجّل الدخول</p>
+          <p class="acc-user" id="accUser" dir="auto"></p>
+          <button class="btn ghost" id="accSignOut" type="button">تسجيل الخروج</button>
+        </div>
+        <p class="acc-status" id="accStatusAcct" role="status" hidden></p>
+      </div>
+      <div class="acc-box" id="accCodeBox">
         <p class="acc-label">رمز تقدّمك</p>
         <div class="acc-code-row"><code id="accCode" class="acc-code" dir="ltr"></code><button class="btn ghost" id="accCopy" type="button">نسخ</button></div>
         <p class="acc-hint">احتفظ بهذا الرمز: به تكمل رحلتك من أي جهاز آخر. لا تشاركه مع أحد.</p>
         <p class="acc-status" id="accStatus" role="status"></p>
       </div>
-      <div class="acc-box">
+      <div class="acc-box" id="accRestoreBox">
         <label class="acc-label" for="accRestoreInput">عندك رمز من جهاز ثاني؟</label>
         <div class="acc-code-row">
           <input id="accRestoreInput" type="text" dir="ltr" maxlength="16" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
@@ -314,29 +346,30 @@
 <script src="vendor/phaser.min.js"></script>
 
 <!--GAME-SCRIPTS-START-->
-<script src="js/config.js?v=9"></script>
-<script src="js/storage.js?v=9"></script>
-<script src="js/level1.js?v=9"></script>
-<script src="js/regions.js?v=9"></script>
-<script src="js/worlds-data.js?v=9"></script>
-<script src="js/worlds.js?v=9"></script>
-<script src="js/scenes-art.js?v=9"></script>
-<script src="js/map-geo.js?v=9"></script>
-<script src="js/art.js?v=9"></script>
-<script src="js/audio.js?v=9"></script>
-<script src="js/input.js?v=9"></script>
-<script src="js/leaderboard.js?v=9"></script>
-<script src="js/progress.js?v=9"></script>
-<script src="js/profile.js?v=9"></script>
-<script src="js/ui.js?v=9"></script>
-<script src="js/controls.js?v=9"></script>
-<script src="js/map.js?v=9"></script>
-<script src="js/world.js?v=9"></script>
-<script src="js/account.js?v=9"></script>
-<script src="js/scenes/BootScene.js?v=9"></script>
-<script src="js/scenes/GameScene.js?v=9"></script>
-<script src="js/main.js?v=9"></script>
-<script src="js/offline.js?v=9"></script>
+<script src="js/config.js?v=10"></script>
+<script src="js/storage.js?v=10"></script>
+<script src="js/level1.js?v=10"></script>
+<script src="js/regions.js?v=10"></script>
+<script src="js/worlds-data.js?v=10"></script>
+<script src="js/worlds.js?v=10"></script>
+<script src="js/scenes-art.js?v=10"></script>
+<script src="js/map-geo.js?v=10"></script>
+<script src="js/art.js?v=10"></script>
+<script src="js/audio.js?v=10"></script>
+<script src="js/input.js?v=10"></script>
+<script src="js/leaderboard.js?v=10"></script>
+<script src="js/progress.js?v=10"></script>
+<script src="js/auth.js?v=10"></script>
+<script src="js/profile.js?v=10"></script>
+<script src="js/ui.js?v=10"></script>
+<script src="js/controls.js?v=10"></script>
+<script src="js/map.js?v=10"></script>
+<script src="js/world.js?v=10"></script>
+<script src="js/account.js?v=10"></script>
+<script src="js/scenes/BootScene.js?v=10"></script>
+<script src="js/scenes/GameScene.js?v=10"></script>
+<script src="js/main.js?v=10"></script>
+<script src="js/offline.js?v=10"></script>
 <!--GAME-SCRIPTS-END-->
 </body>
 </html>

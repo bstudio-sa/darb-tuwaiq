@@ -20,6 +20,7 @@ SA.Profile = (function () {
   var TIMEOUT = 9000;
   var status = 'idle';     // idle | syncing | synced | pending | offline | off | noserver | error
   var busy = null, timer = null, listeners = [];
+  var noserver = { code: false, account: false }; // الدوال غير منشأة على الخادم بعد: لا نكرر حتى الفتح القادم
 
   function newCode() {
     var b = new Uint8Array(12);
@@ -54,10 +55,11 @@ SA.Profile = (function () {
     return { url: (c.supabaseUrl || '').replace(/\/+$/, ''), key: c.supabaseKey || '' };
   }
 
-  function rpc(name, body) {
+  function rpc(name, body, token) {
     var c = cfg();
     var h = { apikey: c.key, 'Content-Type': 'application/json' };
-    if (/^eyJ/.test(c.key)) h.Authorization = 'Bearer ' + c.key;
+    if (token) h.Authorization = 'Bearer ' + token;
+    else if (/^eyJ/.test(c.key)) h.Authorization = 'Bearer ' + c.key;
     var ctrl = window.AbortController ? new AbortController() : null;
     var t = ctrl ? setTimeout(function () { ctrl.abort(); }, TIMEOUT) : null;
     return fetch(c.url + '/rest/v1/rpc/' + name, { method: 'POST', headers: h, body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined })
@@ -82,14 +84,22 @@ SA.Profile = (function () {
   function sync() {
     var c = cfg();
     if (!c.url || !c.key) { setStatus('off'); return Promise.resolve(status); }
-    if (status === 'noserver') return Promise.resolve(status); // الدالتان غير منشأتين: لا نكرر حتى الفتح القادم
     if (busy) return busy;
+    // مسجّل دخول: التقدم مربوط بالحساب. ضيف: مربوط برمز التقدّم
+    var acct = !!(SA.Auth && SA.Auth.signedIn()), mode = acct ? 'account' : 'code';
+    if (noserver[mode]) { setStatus('noserver'); return Promise.resolve(status); }
     var me = profile();
     setStatus('syncing');
-    busy = rpc('get_progress', { p_code: me.code })
-      .then(function (remote) {
-        if (remote && typeof remote === 'object') SA.Progress.merge(remote);
-        return rpc('put_progress', { p_code: me.code, p_name: SA.Leaderboard.lastName() || '', p_data: payload() });
+    busy = (acct ? SA.Auth.token() : Promise.resolve(null))
+      .then(function (tok) {
+        if (acct && !tok) { var e = new Error('auth'); e.auth = true; throw e; } // الجلسة انتهت: يرجع ضيفًا
+        var name = SA.Leaderboard.lastName() || '';
+        return (acct ? rpc('get_my_progress', {}, tok) : rpc('get_progress', { p_code: me.code }))
+          .then(function (remote) {
+            if (remote && typeof remote === 'object') SA.Progress.merge(remote);
+            return acct ? rpc('put_my_progress', { p_name: name, p_data: payload() }, tok)
+              : rpc('put_progress', { p_code: me.code, p_name: name, p_data: payload() });
+          });
       })
       .then(function () {
         SA.Store.remove(DIRTY);
@@ -98,7 +108,8 @@ SA.Profile = (function () {
         if (SA.Map && SA.Map.refresh) SA.Map.refresh();
       })
       .catch(function (e) {
-        if (e && e.noserver) setStatus('noserver');
+        if (e && e.noserver) { noserver[mode] = true; setStatus('noserver'); }
+        else if (e && e.auth) setStatus('pending');
         else setStatus(navigator.onLine === false ? 'offline' : (SA.Store.get(DIRTY) ? 'pending' : 'error'));
       })
       .then(function () { busy = null; return status; });
@@ -108,6 +119,7 @@ SA.Profile = (function () {
   return {
     init: function () {
       profile();
+      if (SA.Auth) SA.Auth.onChange(function () { setTimeout(sync, 0); });
       window.addEventListener('online', function () { sync(); });
       document.addEventListener('visibilitychange', function () { if (!document.hidden) sync(); });
       sync();
@@ -118,6 +130,9 @@ SA.Profile = (function () {
     pending: function () { return !!SA.Store.get(DIRTY); },
     onStatus: function (fn) { listeners.push(fn); },
     sync: sync,
+    mode: function () { return SA.Auth && SA.Auth.signedIn() ? 'account' : 'code'; },
+    // بعد تسجيل الخروج: رمز ضيف جديد لهذا الجهاز
+    resetCode: function () { SA.Store.setJSON(KEY, { code: newCode(), createdAt: Date.now(), lastSync: 0 }); SA.Store.remove(DIRTY); },
     normalize: normalize,
 
     // يُستدعى بعد كل تغيير في التقدم: يُعلَّم للمزامنة ويُرسل بعد لحظة
@@ -138,7 +153,7 @@ SA.Profile = (function () {
         if (!remote || typeof remote !== 'object') return { ok: false, msg: 'لم نجد تقدمًا محفوظًا بهذا الرمز' };
         SA.Progress.merge(remote);
         var me = profile(); me.code = code; saveProfile(me);
-        if (status === 'noserver') status = 'idle';
+        noserver.code = false;
         return sync().then(function () { return { ok: true, msg: 'تم استرجاع تقدّمك ودمجه مع هذا الجهاز' }; });
       }, function (e) {
         return { ok: false, msg: e && e.noserver ? 'خدمة المزامنة غير مفعّلة بعد على الخادم' : 'تعذّر الاتصال. جرّب عند توفر الإنترنت' };

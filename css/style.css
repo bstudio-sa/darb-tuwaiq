@@ -871,3 +871,17 @@ kbd {
 .acc-msg.ok { color: #1f7a3f; }
 .acc-msg.bad { color: #a4262c; }
 .acc-msg:empty { display: none; }
+
+/* ---------- الدخول (Google / Apple / ضيف) ---------- */
+.welcome-panel { max-width: 460px; }
+.auth-btns { display: grid; gap: 8px; justify-items: stretch; }
+.auth-btns[hidden], .prov[hidden] { display: none !important; }
+.btn.prov { display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: #1f1f1f; border-color: #24140c; font-size: 1rem; min-height: 46px; }
+.btn.prov:hover { background: #f3efe6; }
+.btn.prov-apple { background: #000; color: #fff; }
+.btn.prov-apple:hover { background: #222; }
+.prov-ico { width: 20px; height: 20px; flex: none; }
+.acc-user { margin: 0; font-weight: 800; color: var(--maroon-d); word-break: break-all; }
+#accSignedOut, #accSignedIn { display: grid; gap: 6px; }
+#accSignedOut[hidden], #accSignedIn[hidden], .acc-box[hidden] { display: none; }
+#btnGuest { min-height: 44px; }

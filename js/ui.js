@@ -26,7 +26,7 @@ SA.UI = (function () {
 
   function show(name) {
     var target = name === 'map' ? 'mapScreen' : name === 'world' ? 'worldScreen' : name;
-    ['menu', 'pause', 'result', 'board', 'controls', 'mapScreen', 'worldScreen', 'account'].forEach(function (n) { els[n].hidden = (n !== target); });
+    ['menu', 'pause', 'result', 'board', 'controls', 'mapScreen', 'worldScreen', 'account', 'welcome'].forEach(function (n) { els[n].hidden = (n !== target); });
     var playing = (name === null);
     els.hud.hidden = !(playing || name === 'pause');
     els.touch.hidden = !(playing && touchMode);
@@ -187,7 +187,7 @@ SA.UI = (function () {
         'board', 'boardList', 'boardNote', 'btnBoardMenu', 'btnBoardBack', 'btnResultBoard',
         'resultScore', 'startForm', 'playerName', 'nameMsg', 'saveMsg',
         'powerChip', 'powerBar', 'powerTime', 'controls', 'btnCtrlMenu', 'btnCtrlPause',
-        'continueBox', 'btnContinue', 'continueInfo', 'menuStats', 'btnNext', 'mapScreen', 'btnMapResult', 'worldScreen', 'account', 'btnAccountMenu']
+        'continueBox', 'btnContinue', 'continueInfo', 'menuStats', 'btnNext', 'mapScreen', 'btnMapResult', 'worldScreen', 'account', 'btnAccountMenu', 'welcome']
         .forEach(function (id) { els[id] = $(id); });
 
       detectTouch();

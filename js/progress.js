@@ -83,6 +83,8 @@ SA.Progress = (function () {
       write(p);
       return p;
     },
+    // يمسح تقدّم هذا الجهاز (عند تسجيل الخروج، بعد التأكد من حفظه في الحساب)
+    resetAll: function () { SA.Store.remove(KEY); SA.Store.remove(RUN_KEY); var p = read(); journal(p); write(p); return p; },
     refreshJournal: function () { var p = read(); journal(p); write(p); return p; },
     nextLevel: nextLevel,
 

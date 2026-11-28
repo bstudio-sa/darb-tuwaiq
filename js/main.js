@@ -41,6 +41,7 @@ SA.App = {
       isPlaying: function () { return self.mode === 'playing'; },
       onConfirm: function () {
         if (SA.Account.isOpen()) { SA.Account.back(); return true; }
+        if (SA.Account.welcomeOpen()) { SA.Account.guest(); return true; }
         if (SA.World.isOpen()) return SA.World.confirm();
         if (SA.Map.isOpen()) return SA.Map.confirm();
         if (SA.Controls.isEditing()) { SA.Controls.finishEdit(); return true; }
@@ -77,7 +78,9 @@ SA.App = {
 
     SA.Leaderboard.init();
     SA.Progress.refreshJournal();
+    SA.Auth.init();
     SA.Profile.init();
+    SA.Account.initAuth(this);
     this.initNative();
   },
 
