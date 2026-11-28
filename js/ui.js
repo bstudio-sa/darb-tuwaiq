@@ -24,10 +24,11 @@ SA.UI = (function () {
   }
 
   function show(name) {
-    ['menu', 'pause', 'result', 'board'].forEach(function (n) { els[n].hidden = (n !== name); });
+    ['menu', 'pause', 'result', 'board', 'controls'].forEach(function (n) { els[n].hidden = (n !== name); });
     var playing = (name === null);
     els.hud.hidden = !(playing || name === 'pause');
     els.touch.hidden = !(playing && touchMode);
+    if (playing && SA.Controls) SA.Controls.layout();
     if (name === 'menu' && !touchMode && els.playerName && !els.playerName.value) {
       setTimeout(function () { try { els.playerName.focus({ preventScroll: true }); } catch (e) { /* */ } }, 30);
     } else if (name) {
@@ -146,7 +147,8 @@ SA.UI = (function () {
         'btnStart', 'btnMute', 'btnPause', 'btnMuteMenu', 'btnResume', 'btnRestart', 'btnMutePause',
         'btnToMenu', 'btnAgain', 'btnResultMenu', 'resultTitle', 'resultText', 'resultStats', 'resultStars',
         'board', 'boardList', 'boardNote', 'btnBoardMenu', 'btnBoardBack', 'btnResultBoard',
-        'resultScore', 'startForm', 'playerName', 'nameMsg', 'saveMsg']
+        'resultScore', 'startForm', 'playerName', 'nameMsg', 'saveMsg',
+        'powerChip', 'powerBar', 'powerTime', 'controls', 'btnCtrlMenu', 'btnCtrlPause']
         .forEach(function (id) { els[id] = $(id); });
 
       detectTouch();
@@ -167,6 +169,9 @@ SA.UI = (function () {
       click(els.btnBoardMenu, function () { openBoard('menu'); });
       click(els.btnResultBoard, function () { openBoard('result', els.lastBoard, els.lastRank); });
       click(els.btnBoardBack, closeBoard);
+      // إعدادات التحكم (أزرار اللمس)
+      click(els.btnCtrlMenu, function () { SA.Controls.open('menu'); });
+      click(els.btnCtrlPause, function () { SA.Controls.open('pause'); });
       // اسم اللاعب قبل البداية
       els.playerName.value = SA.Leaderboard.lastName();
       els.startForm.addEventListener('submit', function (e) { e.preventDefault(); tryStart(app); });
@@ -210,6 +215,19 @@ SA.UI = (function () {
       for (var i = 0; i < slots; i++) html += (i < n ? HEART_FULL : HEART_EMPTY);
       els.hearts.innerHTML = html;
       els.hearts.setAttribute('aria-label', 'المحاولات المتبقية: ' + Math.max(0, n));
+    },
+
+    // مؤقت قوة النواة + إظهار زر الرمي أثناءها فقط
+    setPower: function (left, total) {
+      var on = left > 0;
+      els.powerChip.hidden = !on;
+      els.touch.classList.toggle('power-on', on);
+      if (!on) return;
+      var sec = Math.ceil(left);
+      els.powerTime.textContent = sec;
+      els.powerBar.style.width = Math.max(0, Math.min(100, left / total * 100)) + '%';
+      els.powerChip.classList.toggle('low', sec <= 10);
+      els.powerChip.setAttribute('aria-label', 'قوة النواة: باقي ' + sec + ' ثانية');
     },
 
     toast: function (msg) {

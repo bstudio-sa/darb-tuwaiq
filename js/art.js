@@ -24,7 +24,9 @@ window.SA = window.SA || {};
     // العقرب
     A: '#b8732f', Z: '#4e2c10', X: '#120a04',
     // خط الإطار + البنت
-    o: '#3a2418', J: '#5b2a4c', j: '#84476f', N: '#262129', n: '#4a4152', T: '#d9a43a'
+    o: '#3a2418', J: '#5b2a4c', j: '#84476f', N: '#262129', n: '#4a4152', T: '#d9a43a',
+    // التمرة الذهبية
+    L: '#f2b51e', l: '#fff1a8', M: '#b9780f', m: '#7a4a08'
   };
 
   /* ---------- رسومات بكسلية (كل حرف = لون) ---------- */
@@ -157,6 +159,30 @@ window.SA = window.SA || {};
       '..DDDDDk..',
       '...kkkk...',
       '..........'
+    ],
+
+    // التمرة الذهبية (قوة النواة)
+    gdate: [
+      '.....gg...',
+      '....g.....',
+      '...MMMM...',
+      '..MlLLLM..',
+      '.MlLLLLLM.',
+      '.MlLLLLLM.',
+      '.MLLLLLLM.',
+      '.MLLLLLLM.',
+      '.MLLLLLLm.',
+      '..MLLLLm..',
+      '...mmmm...',
+      '..........'
+    ],
+
+    // نواة التمر (المقذوف)
+    pit: [
+      '.kkkk.',
+      'kDddDk',
+      'kDDDDk',
+      '.kkkk.'
     ],
 
     sc1: [
@@ -488,6 +514,29 @@ window.SA = window.SA || {};
       emblem(c, 9, 2);
     });
     pixRows(scene, 'date', SPRITES.date, PX);
+    pixRows(scene, 'gdate', SPRITES.gdate, PX);
+    pixRows(scene, 'pit', SPRITES.pit, PX);
+
+    // هالة ذهبية حول الشخصية أثناء قوة النواة (دوائر بكسلية متدرجة)
+    lowRes(scene, 'aura', 24, 28, 3, function (c, w, h) {
+      var cx = w / 2, cy = h / 2;
+      for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+        var dx = (x + 0.5 - cx) / (w / 2), dy = (y + 0.5 - cy) / (h / 2);
+        var d = Math.sqrt(dx * dx + dy * dy);
+        if (d > 1) continue;
+        var a = d > 0.82 ? 0.75 : d > 0.62 ? 0.35 : 0.14;
+        c.fillStyle = 'rgba(255, 214, 90, ' + a + ')';
+        c.fillRect(x, y, 1, 1);
+      }
+    });
+    // حلقة غبار تحت القدمين عند القفزة الثانية
+    lowRes(scene, 'ring', 20, 6, 2, function (c) {
+      px(c, '#fff4d6', 4, 0, 12, 1);
+      px(c, '#fff4d6', 1, 1, 3, 1); px(c, '#fff4d6', 16, 1, 3, 1);
+      px(c, '#fff4d6', 0, 2, 1, 2); px(c, '#fff4d6', 19, 2, 1, 2);
+      px(c, '#fff4d6', 1, 4, 3, 1); px(c, '#fff4d6', 16, 4, 3, 1);
+      px(c, '#fff4d6', 4, 5, 12, 1);
+    });
 
     // جزيئات صغيرة
     lowRes(scene, 'spark', 3, 3, 2, function (c) {
@@ -603,7 +652,7 @@ window.SA = window.SA || {};
     PAL: PAL,
     drawPreview: drawPreview,
     // مفاتيح الشخصيات: boy_idle, boy_walk1, boy_walk2, boy_jump (ونفسها لـ girl)
-    KEYS: ['boy_idle', 'girl_idle', 'coin0', 'coin1', 'coin2', 'coin3', 'date', 'sc1', 'sc2',
+    KEYS: ['boy_idle', 'girl_idle', 'coin0', 'coin1', 'coin2', 'coin3', 'date', 'gdate', 'pit', 'aura', 'ring', 'sc1', 'sc2',
       't_sand', 't_dirt', 't_brick', 'spikes', 'plank', 'palm', 'house', 'tower', 'gate', 'pole', 'flag_off',
       'flag_on', 'flag_big', 'spark', 'dust', 'sky', 'sun', 'clouds', 'bg_far', 'bg_village'],
     generate: function (scene) {

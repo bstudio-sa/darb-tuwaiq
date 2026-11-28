@@ -329,23 +329,22 @@ kbd {
 @keyframes toastIn { from { transform: translate(-50%, -12px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
 
 /* ---------- أزرار اللمس ---------- */
-/* زرّا الاتجاه أسفل اليسار، والقفز أسفل اليمين (ثابتة يسار/يمين حتى مع اتجاه الصفحة العربي) */
+/* كل زر له مكان وحجم يحددهما js/controls.js (قابلان للتخصيص من «إعدادات التحكم»).
+   الافتراضي: زرّا الاتجاه أسفل اليسار، والقفز أسفل اليمين، وزر الرمي فوق القفز. */
 #touch {
   position: absolute;
-  left: 0; right: 0; bottom: 0;
+  inset: 0;
   z-index: 15;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  padding: 0 max(14px, calc(env(safe-area-inset-right, 0px) + 8px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(14px, calc(env(safe-area-inset-left, 0px) + 8px));
   pointer-events: none;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
+  --tb-op: 1;
 }
-.dpad { display: flex; gap: 12px; }
 .tbtn {
   pointer-events: auto;
+  position: absolute;
+  left: 0; top: 0;
   width: 72px;
   height: 72px;
   border-radius: 50%;
@@ -355,17 +354,111 @@ kbd {
   color: var(--cream);
   display: grid;
   place-items: center;
+  align-content: center;
   padding: 0;
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
   font-family: var(--f-display);
   font-size: 1.35rem;
+  line-height: 1;
+  opacity: var(--tb-op);
+  transition: opacity 0.12s ease;
 }
-.tbtn svg { width: 30px; height: 30px; shape-rendering: crispEdges; }
+.tbtn svg { width: 42%; height: 42%; shape-rendering: crispEdges; }
 .tbtn.jump { width: 88px; height: 88px; background: rgba(122, 31, 43, 0.4); }
-.tbtn.active { background: rgba(224, 168, 46, 0.55); border-color: #fff4d6; transform: scale(0.94); }
+.tbtn.throw {
+  display: none;
+  background: rgba(176, 122, 16, 0.5);
+  border-color: #f8d77a;
+  gap: 2px;
+  box-shadow: 0 0 0 3px rgba(248, 215, 122, 0.35), 0 0 18px rgba(255, 214, 90, 0.6);
+}
+.tbtn.throw .pit-ico { width: 38%; height: 26%; }
+#touch.power-on .tbtn.throw, #touch.editing .tbtn.throw { display: grid; }
+.tbtn.active { background: rgba(224, 168, 46, 0.55); border-color: #fff4d6; transform: scale(0.94); opacity: max(var(--tb-op), 0.85); }
 .tbtn > * { pointer-events: none; }
+
+/* وضع تحريك الأزرار */
+#touch.editing { z-index: 24; background: rgba(36, 20, 12, 0.28); pointer-events: auto; touch-action: none; }
+#touch.editing .tbtn { cursor: grab; outline: 2px dashed rgba(248, 215, 122, 0.9); outline-offset: 4px; }
+#touch.editing .tbtn.dragging { cursor: grabbing; outline-style: solid; z-index: 2; }
+#touch.editing .tbtn.bad { outline-color: #ff6b6b; background: rgba(164, 38, 44, 0.55); }
+#ctrlZone {
+  position: absolute;
+  z-index: 23;
+  border: 3px dashed rgba(255, 244, 214, 0.8);
+  border-radius: 10px;
+  background: rgba(255, 244, 214, 0.1);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: var(--cream);
+  font-weight: 800;
+  font-size: 0.95rem;
+  text-shadow: 0 2px 0 rgba(36, 20, 12, 0.7);
+}
+#ctrlZone.warn { border-color: #ff6b6b; background: rgba(164, 38, 44, 0.22); }
+#ctrlBar {
+  position: absolute;
+  z-index: 26;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 24px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--paper);
+  border: 3px solid var(--maroon-d);
+  border-radius: 8px;
+  padding: 8px 12px;
+  box-shadow: 0 4px 0 rgba(36, 20, 12, 0.5);
+}
+#ctrlBar p { margin: 0; font-weight: 800; font-size: 0.95rem; }
+#ctrlBar .btn.primary { font-size: 1.15rem; padding: 0.45em 1.3em 0.35em; }
+#ctrlBar .actions { flex-wrap: nowrap; }
+
+/* شاشة إعدادات التحكم */
+.ctrl-note { font-size: 0.92rem !important; color: #8a5f3a; font-weight: 700; }
+.seg { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 0; }
+.seg legend, .ctrl-field label { font-weight: 800; font-size: 0.95rem; color: #8a5f3a; padding: 0; margin: 0 auto 8px; }
+.seg-row { display: flex; justify-content: center; gap: 0; border: 3px solid var(--maroon-d); border-radius: 8px; overflow: hidden; width: fit-content; margin: 0 auto; }
+.seg-btn {
+  font-family: var(--f-body); font-weight: 800; font-size: 1rem;
+  padding: 0.55em 1.2em; border: 0; background: var(--cream); color: var(--ink);
+  cursor: pointer; touch-action: manipulation;
+}
+.seg-btn + .seg-btn { border-inline-start: 2px solid rgba(74, 17, 25, 0.35); }
+.seg-btn[aria-pressed="true"] { background: var(--maroon); color: var(--cream); }
+.seg-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
+.ctrl-field { display: grid; gap: 4px; }
+.range-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.range-row input { width: min(220px, 52vw); accent-color: var(--maroon); touch-action: pan-x; }
+.range-end { font-size: 0.82rem; font-weight: 700; color: #8a5f3a; }
+.range-row output { font-weight: 800; min-width: 3.2em; font-variant-numeric: tabular-nums; direction: ltr; }
+.ctrl-preview {
+  display: flex; justify-content: center; align-items: center; gap: 10px;
+  min-height: 96px; border-radius: 8px; padding: 8px;
+  background: linear-gradient(#8fd0ee, #e6c286);
+}
+.ctrl-preview .tbtn.sample { position: static; pointer-events: none; transition: none; }
+.ctrl-msg { font-weight: 800; color: #1f7a3f; min-height: 0; }
+.ctrl-msg:empty { display: none; }
+
+/* مؤقت قوة النواة */
+.power-chip { gap: 8px; border-color: #f8d77a; box-shadow: 0 0 12px rgba(255, 214, 90, 0.55); }
+.power-chip .pit-ico { width: 18px; height: 12px; shape-rendering: crispEdges; }
+.power-label { font-size: 0.9rem; color: #f8d77a; }
+.power-bar { width: 64px; height: 10px; background: rgba(255, 244, 214, 0.18); border: 2px solid rgba(248, 215, 122, 0.6); border-radius: 3px; overflow: hidden; display: block; }
+.power-bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #f2b51e, #fff1a8); transform-origin: right; }
+.power-time { min-width: 1.6em; text-align: center; direction: ltr; }
+.power-chip.low { border-color: #ff8a8a; animation: powerLow 0.6s steps(2) infinite; }
+.power-chip.low .power-bar i { background: #ff8a8a; }
+@keyframes powerLow { 50% { background: rgba(164, 38, 44, 0.75); } }
+@media (max-width: 620px) { .power-label { display: none; } .power-bar { width: 44px; } }
 
 @media (max-height: 560px) {
   .menu-desc, #resultText { display: none; }
@@ -378,9 +471,6 @@ kbd {
   .panel h1.game-title { font-size: 2.6rem; }
   .panel p { font-size: 0.95rem; line-height: 1.45; }
   .help { font-size: 0.85rem; padding: 7px 10px; }
-  .tbtn { width: 62px; height: 62px; }
-  .tbtn.jump { width: 76px; height: 76px; }
-  .tbtn svg { width: 26px; height: 26px; }
 }
 
 /* خطأ التحميل */
@@ -388,5 +478,6 @@ kbd {
 
 @media (prefers-reduced-motion: reduce) {
   #toast.in { animation: none; }
+  .power-chip.low { animation: none; }
   .btn { transition: none; }
 }

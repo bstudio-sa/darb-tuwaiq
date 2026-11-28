@@ -24,6 +24,12 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     this.jumpHeld = false;
     this.cpReached = false;
     this.riding = null;
+    this.onMover = null;   // المنصة المتحركة التي يقف عليها اللاعب فعليًا هذا الإطار
+    this.jumpsUsed = 0;    // القفزات المستخدمة منذ آخر لمس للأرض (الحد: maxJumps)
+    this.spinTween = null;
+    this.powerLeft = 0;    // الثواني المتبقية من قوة النواة (0 = غير مفعلة)
+    this.powerShown = -1;
+    this.pitCd = 0;        // مهلة ما بين رمية وأخرى
     this.ch = (SA.App && SA.App.character) || 'boy'; // الشخصية المختارة: boy أو girl
 
     this.physics.world.setBounds(0, 0, this.worldW, this.worldH + 600);
@@ -51,9 +57,24 @@ SA.GameScene = class GameScene extends Phaser.Scene {
       speed: { min: 60, max: 160 }, lifespan: 450, scale: { start: 1, end: 0 },
       gravityY: 200, emitting: false
     }).setDepth(20);
+    // غبار القفزة الثانية
+    this.puff = this.add.particles(0, 0, 'dust', {
+      speedX: { min: -150, max: 150 }, speedY: { min: -20, max: 50 }, lifespan: 320,
+      scale: { start: 1.6, end: 0 }, alpha: { start: 0.9, end: 0 }, emitting: false
+    }).setDepth(9);
+    // بريق ذهبي يتبع الشخصية أثناء قوة النواة
+    this.powerSparks = this.add.particles(0, 0, 'spark', {
+      speedX: { min: -30, max: 30 }, speedY: { min: -90, max: -30 }, lifespan: 520,
+      scale: { start: 1, end: 0 }, tint: [0xffe27a, 0xffffff, 0xf2b51e], frequency: 70,
+      x: { min: -12, max: 12 }, y: { min: -14, max: 18 }, emitting: false
+    }).setDepth(11);
+    this.powerSparks.startFollow(this.player);
+    this.aura = this.add.image(this.player.x, this.player.y, 'aura').setDepth(9).setVisible(false);
+    this.aura.setBlendMode(Phaser.BlendModes.ADD);
 
     SA.UI.setCoins(0, this.totalCoins);
     SA.UI.setLives(this.lives);
+    SA.UI.setPower(0, this.cfg.powerTime);
     SA.Input.consumeJump();
   }
 
@@ -206,6 +227,22 @@ SA.GameScene = class GameScene extends Phaser.Scene {
       self.tweens.add({ targets: it, y: it.y - 5, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     });
 
+    // التمرة الذهبية (قوة النواة)
+    this.goldGroup = this.physics.add.group({ allowGravity: false, immovable: true });
+    (this.L.goldenDates || []).forEach(function (d) {
+      var x = d.col * T + 16, y = d.row * T + 16;
+      var glow = self.add.image(x, y, 'aura').setDepth(5).setScale(0.62).setAlpha(0.75);
+      glow.setBlendMode(Phaser.BlendModes.ADD);
+      var it = self.goldGroup.create(x, y, 'gdate').setDepth(6);
+      it.body.allowGravity = false;
+      it.glow = glow;
+      self.tweens.add({ targets: [it, glow], y: y - 6, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+      self.tweens.add({ targets: glow, scale: 0.8, alpha: 0.35, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    });
+
+    // النوى المرمية
+    this.pits = this.physics.add.group();
+
     this.spikeGroup = this.physics.add.staticGroup();
     this.L.spikes.forEach(function (s) {
       for (var i = 0; i < s.len; i++) {
@@ -288,6 +325,12 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.enemies, this.solids);
     this.physics.add.overlap(this.player, this.coinGroup, this.collectCoin, null, this);
     this.physics.add.overlap(this.player, this.dateGroup, this.collectDate, null, this);
+    this.physics.add.overlap(this.player, this.goldGroup, this.collectGolden, null, this);
+    this.physics.add.collider(this.pits, this.solids, function (a, b) { self.breakPit(a.isPit ? a : b); });
+    this.physics.add.overlap(this.pits, this.enemies, function (a, b) {
+      var pit = a.isPit ? a : b, enemy = a.isPit ? b : a;
+      self.pitHitsEnemy(pit, enemy);
+    });
     this.physics.add.overlap(this.player, this.spikeGroup, function () { self.hurt(); });
     this.physics.add.overlap(this.player, this.enemies, this.touchEnemy, null, this);
     this.physics.add.overlap(this.player, this.cpZone, this.reachCheckpoint, null, this);
@@ -332,13 +375,19 @@ SA.GameScene = class GameScene extends Phaser.Scene {
   }
 
   stomp(enemy) {
+    this.defeatEnemy(enemy);
+    this.player.body.setVelocityY(-430);
+    this.jumpHeld = true;
+    this.jumpsUsed = 1; // بعد الدعس تبقى قفزة هوائية واحدة
+    SA.Sound.play('stomp');
+  }
+
+  // إزالة العقرب من المرحلة (بالدعس أو بالنواة)
+  defeatEnemy(enemy) {
     enemy.alive = false;
     enemy.body.enable = false;
     enemy.anims.stop();
     enemy.setFlipY(true);
-    this.player.body.setVelocityY(-430);
-    this.jumpHeld = true;
-    SA.Sound.play('stomp');
     this.sparks.explode(6, enemy.x, enemy.y);
     var self = this;
     this.tweens.add({
@@ -346,6 +395,98 @@ SA.GameScene = class GameScene extends Phaser.Scene {
       onComplete: function () {
         self.tweens.add({ targets: enemy, y: self.worldH + 60, alpha: 0.5, duration: 600, ease: 'Quad.in', onComplete: function () { enemy.destroy(); } });
       }
+    });
+  }
+
+  /* ---------- قوة النواة ---------- */
+  collectGolden(player, item) {
+    if (!item.body.enable || this.dead) return;
+    item.body.enable = false;
+    this.tweens.killTweensOf(item);
+    if (item.glow) { this.tweens.killTweensOf(item.glow); item.glow.destroy(); }
+    this.sparks.explode(14, item.x, item.y);
+    this.tweens.add({ targets: item, scale: 2, alpha: 0, duration: 320, onComplete: function () { item.destroy(); } });
+    this.activatePower();
+  }
+
+  activatePower() {
+    var again = this.powerLeft > 0;
+    this.powerLeft = this.cfg.powerTime; // التمرة الثانية تعيد المؤقت إلى 60 (لا تتراكم)
+    this.powerShown = -1;
+    this.pitCd = 0;
+    this.aura.setVisible(true);
+    this.powerSparks.start();
+    SA.Sound.play('power');
+    SA.UI.toast(again ? 'تمرة ذهبية! رجع مؤقت قوة النواة إلى ' + this.cfg.powerTime + ' ثانية'
+      : 'قوة النواة! ارمِ النوى على العقارب لمدة ' + this.cfg.powerTime + ' ثانية');
+    SA.UI.setPower(this.powerLeft, this.cfg.powerTime);
+  }
+
+  endPower(silent) {
+    this.powerLeft = 0;
+    this.powerShown = -1;
+    this.aura.setVisible(false);
+    this.powerSparks.stop();
+    SA.UI.setPower(0, this.cfg.powerTime);
+    if (!silent) {
+      SA.Sound.play('powerEnd');
+      SA.UI.toast('انتهت قوة النواة');
+    }
+  }
+
+  updatePower(dt, playing) {
+    if (this.powerLeft <= 0) return;
+    if (playing && !this.won && !this.dead) {
+      this.powerLeft -= dt;
+      if (this.powerLeft <= 0) { this.endPower(false); return; }
+    }
+    var shown = Math.ceil(this.powerLeft);
+    if (shown !== this.powerShown) {
+      this.powerShown = shown;
+      SA.UI.setPower(this.powerLeft, this.cfg.powerTime);
+    }
+    // الهالة تتبع الشخصية وتنبض، وتومض بسرعة في آخر 10 ثوانٍ
+    var p = this.player, t = this.time.now;
+    this.aura.setPosition(p.x, p.y + 2);
+    var low = this.powerLeft <= 10;
+    var pulse = 0.55 + 0.25 * Math.sin(t / (low ? 70 : 180));
+    this.aura.setAlpha(this.dead ? 0 : pulse);
+    this.aura.setScale(1 + 0.06 * Math.sin(t / 240));
+  }
+
+  throwPit(dir) {
+    var cfg = this.cfg, p = this.player;
+    if (this.pits.countActive(true) >= cfg.pitMaxOnScreen) return false;
+    // تنطلق بخط مستقيم على ارتفاع العقارب (فهي قصيرة وقريبة من الأرض)، وتنكسر عند أي جدار أو درجة
+    var pit = this.pits.create(p.x + dir * 14, p.body.bottom - 7, 'pit').setDepth(8);
+    pit.isPit = true;
+    pit.life = cfg.pitLifetime;
+    pit.body.setSize(10, 8);
+    pit.body.setAllowGravity(false);
+    pit.body.setVelocity(dir * cfg.pitSpeed + p.body.velocity.x * 0.25, 0);
+    pit.setAngularVelocity(dir * 900);
+    SA.Sound.play('throw');
+    return true;
+  }
+
+  breakPit(pit) {
+    if (!pit || !pit.active) return;
+    this.puff.explode(4, pit.x, pit.y);
+    pit.destroy();
+  }
+
+  pitHitsEnemy(pit, enemy) {
+    if (!pit.active || !enemy.alive) return;
+    this.breakPit(pit);
+    this.defeatEnemy(enemy);
+    SA.Sound.play('pithit');
+  }
+
+  updatePits(dt) {
+    var self = this;
+    this.pits.getChildren().slice().forEach(function (pit) {
+      pit.life -= dt;
+      if (pit.life <= 0 || pit.y > self.worldH + 40) self.breakPit(pit);
     });
   }
 
@@ -389,6 +530,8 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     var p = this.player, self = this;
     p.body.setVelocity(0, 0);
     p.body.enable = false;
+    if (this.spinTween) { this.spinTween.stop(); this.spinTween = null; }
+    p.setAngle(0);
     p.anims.play(this.ch + '_jump');
     p.setTint(0xff9a9a);
     if (!fell) {
@@ -408,6 +551,8 @@ SA.GameScene = class GameScene extends Phaser.Scene {
   respawn() {
     var p = this.player, sp = this.respawnPoint;
     this.tweens.killTweensOf(p);
+    this.spinTween = null;
+    p.setAngle(0);
     p.clearTint();
     p.setAlpha(1);
     p.enableBody(true, sp.x, sp.y, true, true);
@@ -416,7 +561,9 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     this.dead = false;
     this.coyote = 0;
     this.jumpBuf = 0;
+    this.jumpsUsed = 0;
     SA.Input.consumeJump();
+    SA.Input.consumeThrow();
     this.invulnUntil = this.time.now + this.cfg.invulnTime;
   }
 
@@ -435,10 +582,12 @@ SA.GameScene = class GameScene extends Phaser.Scene {
 
     this.updateMovers();
     this.updateEnemies();
+    this.updatePits(dt);
 
     var playing = SA.App.mode === 'playing';
     if (playing && !this.dead && !this.won) this.elapsed += dt;
     this.updatePlayer(dt, playing);
+    this.updatePower(dt, playing);
   }
 
   updateMovers() {
@@ -451,6 +600,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     // تحريك اللاعب مع المنصة التي يقف عليها
     var p = this.player;
     if (this.riding && !this.dead && p.body.enable) p.x += this.riding.dx;
+    this.onMover = this.riding;
     this.riding = null;
   }
 
@@ -471,9 +621,30 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     });
   }
 
+  // القفزة الثانية في الهواء: أخف قليلًا، مع دورة كاملة وحلقة غبار تحت القدمين
+  doubleJump() {
+    var p = this.player, b = p.body, cfg = this.cfg;
+    b.setVelocityY(-cfg.doubleJumpVelocity);
+    this.jumpsUsed = cfg.maxJumps;
+    this.jumpBuf = 0;
+    this.jumpHeld = true;
+    SA.Sound.play('jump2');
+    this.puff.explode(10, p.x, p.y + 20);
+    var ring = this.add.image(p.x, p.y + 22, 'ring').setDepth(9).setScale(0.5, 0.7);
+    this.tweens.add({ targets: ring, scaleX: 1.7, scaleY: 1.1, alpha: 0, y: ring.y + 6, duration: 280, ease: 'Quad.out', onComplete: function () { ring.destroy(); } });
+    if (this.spinTween) this.spinTween.stop();
+    p.setAngle(0);
+    var self = this;
+    this.spinTween = this.tweens.add({
+      targets: p, angle: p.flipX ? -360 : 360, duration: 340, ease: 'Cubic.out',
+      onComplete: function () { p.setAngle(0); self.spinTween = null; }
+    });
+  }
+
   updatePlayer(dt, playing) {
     var p = this.player, b = p.body, cfg = this.cfg, In = SA.Input;
     var jumpPressed = In.consumeJump();
+    var throwPressed = In.consumeThrow();
 
     if (this.dead) return;
     if (p.y > this.worldH + 40) { this.loseLife(true); return; }
@@ -484,7 +655,13 @@ SA.GameScene = class GameScene extends Phaser.Scene {
       if (In.isDown('left')) dir -= 1;
       if (In.isDown('right')) dir += 1;
     }
-    var onGround = b.blocked.down || b.touching.down;
+    // أرض حقيقية فقط: الأرض والطوب، أو المنصة المتحركة.
+    // (تداخل العملات والتمر يرفع touching.down أيضًا، فلا نعتمد عليه وحده)
+    var onGround = b.blocked.down || (!!this.onMover && b.touching.down);
+    if (onGround) {
+      this.jumpsUsed = 0;
+      if (this.spinTween && b.velocity.y >= 0) { this.spinTween.stop(); this.spinTween = null; p.setAngle(0); }
+    }
 
     // حركة أفقية بتسارع سلس
     var target = dir * cfg.runSpeed;
@@ -497,13 +674,25 @@ SA.GameScene = class GameScene extends Phaser.Scene {
 
     // القفز مع سماحية الحافة وذاكرة الضغطة
     this.coyote = onGround ? cfg.coyoteTime : this.coyote - dt;
+    // السقوط من حافة بدون قفز يحسب القفزة الأولى، فتبقى قفزة هوائية واحدة فقط
+    if (!onGround && this.coyote <= 0 && this.jumpsUsed === 0) this.jumpsUsed = 1;
     this.jumpBuf = (active && jumpPressed) ? cfg.jumpBuffer : this.jumpBuf - dt;
     if (this.jumpBuf > 0 && this.coyote > 0) {
       b.setVelocityY(-cfg.jumpVelocity);
       this.jumpBuf = 0;
       this.coyote = 0;
+      this.jumpsUsed = 1;
       this.jumpHeld = true;
       SA.Sound.play('jump');
+    } else if (active && jumpPressed && !onGround && this.coyote <= 0 && this.jumpsUsed < cfg.maxJumps) {
+      this.doubleJump();
+    }
+
+    // رمي النواة أثناء قوة النواة (بمعدل محدود)
+    this.pitCd -= dt;
+    if (active && throwPressed && this.powerLeft > 0 && this.pitCd <= 0) {
+      var aim = dir !== 0 ? dir : (p.flipX ? -1 : 1); // اتجاه الحركة، أو اتجاه الشخصية إذا كانت واقفة
+      if (this.throwPit(aim)) this.pitCd = cfg.pitCooldown;
     }
     // قفزة أقصر عند ترك الزر مبكرًا
     if (this.jumpHeld && !In.isDown('jump')) {

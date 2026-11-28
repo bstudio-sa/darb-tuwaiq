@@ -7,14 +7,16 @@ window.SA = window.SA || {};
 SA.Input = (function () {
   'use strict';
 
-  var sources = { left: {}, right: {}, jump: {} };
+  var sources = { left: {}, right: {}, jump: {}, throw: {} };
   var jumpQueued = false;
+  var throwQueued = false; // رمي النواة: كل ضغطة = رمية واحدة
   var handlers = { pause: null, confirm: null, keyboardUsed: null, isPlaying: null };
 
   var KEYMAP = {
     ArrowLeft: 'left', KeyA: 'left',
     ArrowRight: 'right', KeyD: 'right',
-    Space: 'jump', ArrowUp: 'jump', KeyW: 'jump'
+    Space: 'jump', ArrowUp: 'jump', KeyW: 'jump',
+    KeyF: 'throw', KeyX: 'throw'
   };
 
   function count(action) { return Object.keys(sources[action]).length; }
@@ -24,11 +26,13 @@ SA.Input = (function () {
     if (down) sources[action][src] = true;
     else delete sources[action][src];
     if (action === 'jump' && down && !before) jumpQueued = true;
+    if (action === 'throw' && down && !before) throwQueued = true;
   }
 
   function clearAll() {
-    sources = { left: {}, right: {}, jump: {} };
+    sources = { left: {}, right: {}, jump: {}, throw: {} };
     jumpQueued = false;
+    throwQueued = false;
     touchPointers = {};
     var btns = document.querySelectorAll('.tbtn.active');
     for (var i = 0; i < btns.length; i++) btns[i].classList.remove('active');
@@ -89,7 +93,7 @@ SA.Input = (function () {
   function actionAt(x, y) {
     var el = document.elementFromPoint(x, y);
     var btn = el && el.closest ? el.closest('.tbtn[data-act]') : null;
-    return (btn && touchRoot && touchRoot.contains(btn) && !touchRoot.hidden) ? btn.getAttribute('data-act') : null;
+    return (btn && touchRoot && touchRoot.contains(btn) && !touchRoot.hidden && !isEditing() && !btn.hidden) ? btn.getAttribute('data-act') : null;
   }
 
   function refreshActive() {
@@ -115,11 +119,14 @@ SA.Input = (function () {
     delete touchPointers[e.pointerId];
   }
 
+  // أثناء تحريك أماكن الأزرار (إعدادات التحكم) لا تُعتبر اللمسات أوامر لعب
+  function isEditing() { return !!(touchRoot && touchRoot.classList.contains('editing')); }
+
   function bindTouchControls(root) {
     touchRoot = root;
     root.addEventListener('pointerdown', function (e) {
       var btn = e.target.closest ? e.target.closest('.tbtn[data-act]') : null;
-      if (!btn) return;
+      if (!btn || isEditing()) return;
       e.preventDefault();
       // اللمس يمسك الإصبع بالعنصر تلقائيًا؛ نفكّه حتى نعرف متى يخرج الإصبع من الزر
       try { if (e.target.hasPointerCapture && e.target.hasPointerCapture(e.pointerId)) e.target.releasePointerCapture(e.pointerId); } catch (err) { /* */ }
@@ -158,6 +165,7 @@ SA.Input = (function () {
     },
     isDown: function (action) { return count(action) > 0; },
     consumeJump: function () { var j = jumpQueued; jumpQueued = false; return j; },
+    consumeThrow: function () { var t = throwQueued; throwQueued = false; return t; },
     clear: clearAll,
     // للاختبار الآلي
     _set: set

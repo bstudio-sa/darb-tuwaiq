@@ -26,11 +26,14 @@ SA.App = {
       if (saved === 'boy' || saved === 'girl') this.character = saved;
     } catch (e) { /* */ }
     SA.UI.init(this);
+    SA.Controls.init();
     SA.Input.init({
       onPause: function () { self.togglePause(); },
       onKeyboardUsed: function () { if (SA.UI.keyboardUsed) SA.UI.keyboardUsed(); },
       isPlaying: function () { return self.mode === 'playing'; },
       onConfirm: function () {
+        if (SA.Controls.isEditing()) { SA.Controls.finishEdit(); return true; }
+        if (SA.Controls.isOpen()) { SA.Controls.back(); return true; }
         if (SA.UI.isBoardOpen()) { SA.UI.closeBoard(); return true; }
         if (self.mode === 'menu') { SA.UI.tryStart(self); return true; }
         if (self.mode === 'result') { self.restartLevel(); return true; }
@@ -107,6 +110,7 @@ SA.App = {
   },
 
   togglePause: function () {
+    if (SA.Controls.isOpen() || SA.Controls.isEditing()) return; // داخل إعدادات التحكم
     if (this.mode === 'playing') this.pause();
     else if (this.mode === 'paused') this.resume();
   },
