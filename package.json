@@ -1,0 +1,28 @@
+{
+  "name": "darb-tuwaiq",
+  "version": "1.0.0",
+  "private": true,
+  "description": "درب طويق | TUWAIQ TRAIL — لعبة منصات Pixel Art (ويب + Android + iOS عبر Capacitor)",
+  "scripts": {
+    "build": "node scripts/build-web.mjs",
+    "check": "node scripts/build-web.mjs --check",
+    "assets": "capacitor-assets generate --iconBackgroundColor \"#7a1f2b\" --iconBackgroundColorDark \"#7a1f2b\" --splashBackgroundColor \"#7a1f2b\" --splashBackgroundColorDark \"#7a1f2b\"",
+    "setup:android": "npm run build && npx cap add android && npm run assets -- --android && node scripts/patch-native.mjs android && npx cap sync android",
+    "setup:ios": "npm run build && npx cap add ios && npm run assets -- --ios && node scripts/patch-native.mjs ios && npx cap sync ios",
+    "sync": "npm run build && npx cap sync",
+    "android": "npm run sync && npx cap open android",
+    "ios": "npm run sync && npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/app": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/ios": "^7.0.0",
+    "@capacitor/preferences": "^7.0.0",
+    "@capacitor/splash-screen": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^7.0.0"
+  }
+}

@@ -1,5 +1,11 @@
 /* درب طويق (TUWAIQ TRAIL) — تنسيق الواجهة
    الطبقات: اللعبة (canvas) ← العدادات ← أزرار اللمس ← الشاشات */
+/* الخطوط داخل المشروع (تعمل بدون إنترنت) — رخصة OFL في مجلد fonts */
+@font-face { font-family: 'Lalezar'; src: url('../fonts/Lalezar-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Tajawal'; src: url('../fonts/Tajawal-Medium.ttf') format('truetype'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Tajawal'; src: url('../fonts/Tajawal-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Tajawal'; src: url('../fonts/Tajawal-ExtraBold.ttf') format('truetype'); font-weight: 800; font-display: swap; }
+
 :root {
   --ink: #3b1f14;
   --paper: #f6ead0;
@@ -232,6 +238,12 @@ kbd {
 .form-msg { font-size: 0.9rem; font-weight: 700; margin: 0; color: #a4262c; }
 .form-msg:empty { display: none; }
 
+/* المتابعة والتقدم المحفوظ */
+.continue-box { display: grid; gap: 4px; justify-items: center; }
+.continue-box .btn { font-size: 1rem; }
+.continue-info { font-size: 0.85rem !important; color: #8a5f3a; font-weight: 700; }
+.menu-stats { font-size: 0.88rem !important; font-weight: 800; color: var(--maroon); background: rgba(224, 168, 46, 0.14); border-radius: 6px; padding: 6px 10px; }
+
 /* لوحة الأبطال */
 .board-note { font-size: 0.9rem; color: #8a5f3a; font-weight: 700; }
 .board-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; text-align: start; }
@@ -247,6 +259,8 @@ kbd {
   font-weight: 800;
 }
 .board-list li.me { border-color: var(--maroon); background: #fff; }
+.board-list li.pending { border-style: dashed; }
+.board-list li.pending .sc::after { content: ' ⏳'; }
 .board-list .rk { font-variant-numeric: tabular-nums; color: #8a5f3a; text-align: center; }
 .board-list li:nth-child(1) .rk { color: #b07a10; }
 .board-list canvas { width: 20px; height: 26px; image-rendering: pixelated; }

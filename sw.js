@@ -1,0 +1,67 @@
+/*
+  Service Worker لنسخة الويب: يخزّن ملفات اللعبة لتعمل بدون إنترنت بعد أول فتح.
+  (في تطبيق Android / iOS الملفات داخل التطبيق أصلًا، ولا يُستخدم هذا الملف.)
+  عند أي تحديث للعبة: غيّري رقم VERSION حتى تتحدث النسخة المحفوظة عند اللاعبين.
+*/
+var VERSION = 'darb-tuwaiq-v5';
+var FILES = [
+  './',
+  'index.html',
+  'manifest.webmanifest',
+  'css/style.css',
+  'vendor/phaser.min.js',
+  'fonts/Lalezar-Regular.ttf',
+  'fonts/Tajawal-Medium.ttf',
+  'fonts/Tajawal-Bold.ttf',
+  'fonts/Tajawal-ExtraBold.ttf',
+  'js/config.js',
+  'js/storage.js',
+  'js/level1.js',
+  'js/art.js',
+  'js/audio.js',
+  'js/input.js',
+  'js/leaderboard.js',
+  'js/progress.js',
+  'js/ui.js',
+  'js/controls.js',
+  'js/scenes/BootScene.js',
+  'js/scenes/GameScene.js',
+  'js/main.js',
+  'js/offline.js',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon-maskable-512.png',
+  'icons/apple-touch-icon.png'
+];
+
+self.addEventListener('install', function (e) {
+  e.waitUntil(caches.open(VERSION).then(function (c) {
+    return c.addAll(FILES.map(function (f) { return new Request(f, { cache: 'reload' }); }));
+  }).then(function () { return self.skipWaiting(); }));
+});
+
+self.addEventListener('activate', function (e) {
+  e.waitUntil(caches.keys().then(function (keys) {
+    return Promise.all(keys.filter(function (k) { return k.indexOf('darb-tuwaiq-') === 0 && k !== VERSION; })
+      .map(function (k) { return caches.delete(k); }));
+  }).then(function () { return self.clients.claim(); }));
+});
+
+// ملفات اللعبة: من الذاكرة أولًا (تعمل بدون إنترنت)، وأي ملف جديد يُحفظ بعد أول تحميل.
+// طلبات لوحة الأبطال (Supabase) لا تمر من هنا لأنها من موقع آخر.
+self.addEventListener('fetch', function (e) {
+  var req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  e.respondWith(caches.open(VERSION).then(function (c) {
+    return c.match(req, { ignoreSearch: true }).then(function (hit) {
+      if (hit) return hit;
+      return fetch(req).then(function (res) {
+        if (res && res.ok && res.type === 'basic') c.put(req, res.clone());
+        return res;
+      }).catch(function () {
+        if (req.mode === 'navigate') return c.match('index.html');
+        throw new Error('offline');
+      });
+    });
+  }));
+});

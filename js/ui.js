@@ -9,6 +9,7 @@ SA.UI = (function () {
   var touchMode = false;
   var lastResult = null;   // آخر نتيجة (للتسجيل في لوحة الأبطال)
   var boardReturn = 'menu'; // الشاشة التي نرجع لها من لوحة الأبطال
+  var app = function () { return SA.App; };
 
   var HEART_SHAPE = '<rect x="1" y="0" width="2" height="1"/><rect x="4" y="0" width="2" height="1"/><rect x="0" y="1" width="7" height="2"/><rect x="1" y="3" width="5" height="1"/><rect x="2" y="4" width="3" height="1"/><rect x="3" y="5" width="1" height="1"/>';
   var HEART_FULL = '<svg viewBox="0 0 7 6" aria-hidden="true"><g fill="#d8344a">' + HEART_SHAPE + '</g><rect x="1" y="1" width="1" height="1" fill="#ff9aa4"/></svg>';
@@ -29,6 +30,7 @@ SA.UI = (function () {
     els.hud.hidden = !(playing || name === 'pause');
     els.touch.hidden = !(playing && touchMode);
     if (playing && SA.Controls) SA.Controls.layout();
+    if (name === 'menu') refreshMenu();
     if (name === 'menu' && !touchMode && els.playerName && !els.playerName.value) {
       setTimeout(function () { try { els.playerName.focus({ preventScroll: true }); } catch (e) { /* */ } }, 30);
     } else if (name) {
@@ -87,11 +89,14 @@ SA.UI = (function () {
       try { SA.Art.drawPreview(cv, r.character === 'girl' ? 'girl' : 'boy'); } catch (e) { /* */ }
       var nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.name;
       var sc = document.createElement('span'); sc.className = 'sc'; sc.textContent = r.score;
+      if (r.pending) { li.classList.add('pending'); li.title = 'بانتظار الإرسال'; }
       li.appendChild(rk); li.appendChild(cv); li.appendChild(nm); li.appendChild(sc);
       list.appendChild(li);
     });
     var note = res.online ? 'أفضل 10 نتائج لكل اللاعبين' : 'أفضل 10 نتائج على هذا الجهاز';
-    if (res.error) note += ' (تعذّر الاتصال بالإنترنت)';
+    if (SA.LEVEL_ORDER.length > 1) note = SA.Levels[SA.App.levelId].name + ': ' + note;
+    if (res.error && SA.Leaderboard.isOnline()) note += ' (بدون اتصال الآن)';
+    if (res.pending) note += ' · ' + res.pending + ' بانتظار الإرسال';
     els.boardNote.textContent = note;
   }
 
@@ -106,18 +111,47 @@ SA.UI = (function () {
 
   function closeBoard() { show(boardReturn); }
 
-  // يتحقق من الاسم ثم يبدأ اللعب
-  function tryStart(app) {
+  // الشاشة الرئيسية: زر المتابعة + ملخص التقدم المحفوظ
+  function refreshMenu() {
+    var app = SA.App, r = SA.Progress.loadRun();
+    els.continueBox.hidden = !r;
+    if (r) {
+      var L = SA.Levels[r.levelId];
+      var total = 0;
+      (L.coins || []).forEach(function (c) { total += c.n; });
+      els.continueInfo.textContent = (SA.LEVEL_ORDER.length > 1 ? L.name + ' · ' : '') +
+        'القلوب ' + r.lives + ' · العملات ' + r.coins + ' من ' + total + ' · ' +
+        (r.cp ? 'من نقطة الحفظ' : 'من بداية المرحلة');
+    }
+    var p = SA.Progress.get(), lv = p.levels[app.levelId || SA.LEVEL_ORDER[0]];
+    if (lv && lv.plays) {
+      var parts = ['أفضل نتيجة: ' + lv.best];
+      if (lv.bestTime) parts.push('أسرع فوز: ' + fmtTime(lv.bestTime));
+      parts.push('مجموع العملات: ' + p.totalCoins);
+      els.menuStats.textContent = parts.join(' · ');
+      els.menuStats.hidden = false;
+    } else {
+      els.menuStats.hidden = true;
+    }
+  }
+
+  function validName() {
     var name = SA.Leaderboard.cleanName(els.playerName.value);
     if (!name) {
       els.nameMsg.textContent = 'اكتب اسمك أولًا عشان يطلع في لوحة الأبطال';
       els.playerName.classList.add('invalid');
       try { els.playerName.focus({ preventScroll: true }); } catch (e) { els.playerName.focus(); }
-      return false;
+      return null;
     }
     els.playerName.value = name;
     SA.Leaderboard.setName(name);
     if (els.playerName.blur) els.playerName.blur();
+    return name;
+  }
+
+  // يتحقق من الاسم ثم يبدأ اللعب
+  function tryStart(app) {
+    if (!validName()) return false;
     app.start();
     return true;
   }
@@ -134,7 +168,8 @@ SA.UI = (function () {
       if (!res.rank) msg = 'تم حفظ نتيجتك يا ' + name + '، لكنك خارج العشرة الأوائل هذه المرة';
       else if (res.best > res.score) msg = name + '، ترتيبك ' + res.rank + ' بأفضل نتيجة لك (' + res.best + ')';
       else msg = 'مبروك ' + name + '! ترتيبك ' + res.rank + ' في لوحة الأبطال';
-      if (res.error) msg += ' (حُفظت على هذا الجهاز لأن الاتصال تعذّر)';
+      if (res.queued) msg += ' (محفوظة على جهازك، وبتنرسل للوحة العامة أول ما يرجع الإنترنت)';
+      else if (res.error) msg += ' (حُفظت على هذا الجهاز لأن الاتصال تعذّر)';
       els.saveMsg.textContent = msg;
       els.lastBoard = res;
       els.lastRank = res.rank;
@@ -148,7 +183,8 @@ SA.UI = (function () {
         'btnToMenu', 'btnAgain', 'btnResultMenu', 'resultTitle', 'resultText', 'resultStats', 'resultStars',
         'board', 'boardList', 'boardNote', 'btnBoardMenu', 'btnBoardBack', 'btnResultBoard',
         'resultScore', 'startForm', 'playerName', 'nameMsg', 'saveMsg',
-        'powerChip', 'powerBar', 'powerTime', 'controls', 'btnCtrlMenu', 'btnCtrlPause']
+        'powerChip', 'powerBar', 'powerTime', 'controls', 'btnCtrlMenu', 'btnCtrlPause',
+        'continueBox', 'btnContinue', 'continueInfo', 'menuStats', 'btnNext']
         .forEach(function (id) { els[id] = $(id); });
 
       detectTouch();
@@ -165,6 +201,8 @@ SA.UI = (function () {
       click(els.btnRestart, function () { app.restartLevel(); });
       click(els.btnToMenu, function () { app.toMenu(); });
       click(els.btnAgain, function () { app.restartLevel(); });
+      click(els.btnNext, function () { app.nextLevel(); });
+      click(els.btnContinue, function () { if (validName()) app.continueRun(); });
       click(els.btnResultMenu, function () { app.toMenu(); });
       click(els.btnBoardMenu, function () { openBoard('menu'); });
       click(els.btnResultBoard, function () { openBoard('result', els.lastBoard, els.lastRank); });
@@ -201,6 +239,7 @@ SA.UI = (function () {
         })(picks[i]);
       }
       selectChar(app.character);
+      refreshMenu();
     },
 
     show: show,
@@ -255,7 +294,9 @@ SA.UI = (function () {
           '<div><dt>الوقت</dt><dd>' + fmtTime(data.time) + '</dd></div>' +
           '<div><dt>القلوب</dt><dd>' + data.lives + '</dd></div>';
         els.btnAgain.textContent = 'العب مرة أخرى';
+        els.btnNext.hidden = !SA.Progress.nextLevel(data.levelId || app().levelId);
       } else {
+        els.btnNext.hidden = true;
         els.resultTitle.textContent = 'انتهت المحاولات';
         els.resultText.textContent = 'لا بأس! سترجع إلى بداية المرحلة بثلاثة قلوب جديدة.';
         els.resultStars.hidden = true;
@@ -263,13 +304,14 @@ SA.UI = (function () {
         els.btnAgain.textContent = 'ابدأ من البداية';
       }
       // النقاط والحفظ التلقائي باسم اللاعب
-      lastResult = { coins: data.coins, time: data.time || 0, lives: data.lives || 0, win: win, character: data.character };
+      lastResult = { coins: data.coins, time: data.time || 0, lives: data.lives || 0, win: win, character: data.character, levelId: data.levelId };
       els.resultScore.textContent = SA.Leaderboard.score(lastResult);
       autoSave(lastResult);
       show('result');
     },
 
     isTouch: function () { return touchMode; },
+    refreshMenu: function () { refreshMenu(); },
     isBoardOpen: function () { return !els.board.hidden; },
     tryStart: function (app) { return tryStart(app); },
     closeBoard: closeBoard

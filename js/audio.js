@@ -6,7 +6,7 @@ SA.Sound = (function () {
   var ctx = null, master = null, muted = false;
   var VOLUME = 0.32;
 
-  try { muted = localStorage.getItem('sa_muted') === '1'; } catch (e) { /* التخزين غير متاح */ }
+  function loadMuted() { muted = SA.Store.get('sa_muted') === '1'; }
 
   function ensure() {
     try {
@@ -81,6 +81,7 @@ SA.Sound = (function () {
   };
 
   return {
+    load: loadMuted, // يُستدعى بعد تجهيز التخزين الدائم
     unlock: ensure,
     play: function (name) {
       try { if (FX[name]) FX[name](); } catch (e) { /* تجاهل أخطاء الصوت */ }
@@ -89,7 +90,7 @@ SA.Sound = (function () {
     toggle: function () {
       muted = !muted;
       if (master) master.gain.value = muted ? 0 : VOLUME;
-      try { localStorage.setItem('sa_muted', muted ? '1' : '0'); } catch (e) { /* */ }
+      SA.Store.set('sa_muted', muted ? '1' : '0');
       return muted;
     }
   };

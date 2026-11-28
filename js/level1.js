@@ -12,6 +12,7 @@ window.SA = window.SA || {};
 SA.Levels = SA.Levels || {};
 
 SA.Levels.level1 = {
+  id: 'level1',
   name: 'واحة النخيل',
   width: 152, // عرض المرحلة بالأعمدة
 

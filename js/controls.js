@@ -1,6 +1,6 @@
 /*
   إعدادات التحكم لأزرار اللمس: الحجم، الشفافية، ومكان كل زر.
-  - تُحفظ على هذا الجهاز فقط (localStorage: sa_controls_v1)، فكل جهاز له إعداداته.
+  - تُحفظ على هذا الجهاز فقط (SA.Store: sa_controls_v1)، فكل جهاز له إعداداته.
   - الأماكن تُحفظ كنِسَب من عرض وارتفاع الشاشة، ولكل اتجاه (عرضي/طولي) أماكنه الخاصة،
     فتبقى مناسبة مهما اختلف مقاس الجوال.
   - قبل عرض الأزرار تُطبَّق قيود: داخل الشاشة، تحت شريط العدادات، بعيدًا عن منطقة الشخصية
@@ -20,7 +20,7 @@ SA.Controls = (function () {
   // منطقة الشخصية بإحداثيات اللعبة (960×544): الكاميرا تتبع الشخصية بمنطقة 120×80 في الوسط
   var PLAYER_ZONE = { l: 372, r: 588, t: 40, b: 404 };
 
-  var st = load();
+  var st = null; // يُقرأ من التخزين الدائم في init()
   var root = null, btns = {}, zoneEl = null, barEl = null, screenEl = null, msgEl = null;
   var segBtns = [], opInput = null, opOut = null, samples = [];
   var ret = 'menu', editing = false, drag = null, last = null, msgTimer = null;
@@ -30,7 +30,7 @@ SA.Controls = (function () {
 
   function load() {
     var s = defaults(), o = null;
-    try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { o = null; }
+    o = SA.Store.getJSON(KEY, null);
     if (o && typeof o === 'object') {
       if (SIZES[o.size]) s.size = o.size;
       if (typeof o.opacity === 'number' && isFinite(o.opacity)) s.opacity = clamp(Math.round(o.opacity), 25, 100);
@@ -47,7 +47,7 @@ SA.Controls = (function () {
   }
 
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* التخزين غير متاح */ }
+    SA.Store.setJSON(KEY, st);
   }
 
   /* ---------- القياسات ---------- */
@@ -306,6 +306,7 @@ SA.Controls = (function () {
 
   return {
     init: function () {
+      st = load();
       root = document.getElementById('touch');
       zoneEl = document.getElementById('ctrlZone');
       barEl = document.getElementById('ctrlBar');

@@ -1,0 +1,26 @@
+{
+  "appId": "sa.bstudio.darbtuwaiq",
+  "appName": "درب طويق",
+  "webDir": "www",
+  "backgroundColor": "#24140c",
+  "android": {
+    "backgroundColor": "#24140c",
+    "allowMixedContent": false
+  },
+  "ios": {
+    "backgroundColor": "#24140c",
+    "contentInset": "never",
+    "scrollEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "launchAutoHide": true,
+      "backgroundColor": "#7a1f2b",
+      "androidScaleType": "CENTER_CROP",
+      "showSpinner": false,
+      "splashFullScreen": true,
+      "splashImmersive": true
+    }
+  }
+}

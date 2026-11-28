@@ -12,10 +12,14 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ar_SA">
   <title>درب طويق | TUWAIQ TRAIL</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700;800&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <!-- كل الملفات داخل المشروع (بدون CDN ولا Google Fonts) حتى تعمل اللعبة بدون إنترنت -->
+  <link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
 <!--APP-START-->
@@ -96,7 +100,13 @@
         <input id="playerName" name="playerName" type="text" maxlength="16" placeholder="اكتب اسمك" enterkeyhint="go">
         <p class="form-msg" id="nameMsg" role="status"></p>
         <div class="actions"><button class="btn primary" id="btnStart" type="submit">ابدأ اللعب</button></div>
+        <!-- متابعة محاولة محفوظة (تظهر فقط إذا وُجدت) -->
+        <div class="continue-box" id="continueBox" hidden>
+          <button class="btn" id="btnContinue" type="button">متابعة المحاولة السابقة</button>
+          <p class="continue-info" id="continueInfo"></p>
+        </div>
       </form>
+      <p class="menu-stats" id="menuStats" hidden></p>
       <div class="help help-keys">
         <div><kbd>← →</kbd><span>أو</span><kbd>A D</kbd><span>للمشي</span></div>
         <div><kbd>Space</kbd><span>للقفز</span></div>
@@ -139,6 +149,7 @@
       <p class="score-line">نقاطك: <strong id="resultScore">0</strong></p>
       <p class="save-msg" id="saveMsg" role="status"></p>
       <div class="actions">
+        <button class="btn primary" id="btnNext" type="button" hidden>المرحلة التالية</button>
         <button class="btn primary" id="btnAgain" type="button">العب مرة أخرى</button>
         <button class="btn ghost" id="btnResultBoard" type="button">لوحة الأبطال</button>
         <button class="btn ghost" id="btnResultMenu" type="button">الشاشة الرئيسية</button>
@@ -198,28 +209,30 @@
   <div id="loadError" class="screen scrollable" hidden>
     <div class="panel">
       <h2>تعذّر تحميل اللعبة</h2>
-      <p>مكتبة Phaser لم تُحمّل. تأكد من اتصال الإنترنت ثم حدّث الصفحة.</p>
+      <p>مكتبة Phaser لم تُحمّل. حدّث الصفحة، وإذا تكررت المشكلة أعد تثبيت التطبيق.</p>
     </div>
   </div>
 </div>
 <!--APP-END-->
 
-<!-- Phaser 3 (إصدار ثابت). إذا فشل الرابط الأول يُجرَّب رابط بديل -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.80.1/phaser.min.js"></script>
-<script>window.Phaser || document.write('<script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"><\/script>');</script>
+<!-- Phaser 3.80.1 (نسخة محلية داخل المشروع: vendor/) -->
+<script src="vendor/phaser.min.js"></script>
 
 <!--GAME-SCRIPTS-START-->
-<script src="js/config.js?v=4"></script>
-<script src="js/level1.js?v=4"></script>
-<script src="js/art.js?v=4"></script>
-<script src="js/audio.js?v=4"></script>
-<script src="js/input.js?v=4"></script>
-<script src="js/leaderboard.js?v=4"></script>
-<script src="js/ui.js?v=4"></script>
-<script src="js/controls.js?v=4"></script>
-<script src="js/scenes/BootScene.js?v=4"></script>
-<script src="js/scenes/GameScene.js?v=4"></script>
-<script src="js/main.js?v=4"></script>
+<script src="js/config.js?v=5"></script>
+<script src="js/storage.js?v=5"></script>
+<script src="js/level1.js?v=5"></script>
+<script src="js/art.js?v=5"></script>
+<script src="js/audio.js?v=5"></script>
+<script src="js/input.js?v=5"></script>
+<script src="js/leaderboard.js?v=5"></script>
+<script src="js/progress.js?v=5"></script>
+<script src="js/ui.js?v=5"></script>
+<script src="js/controls.js?v=5"></script>
+<script src="js/scenes/BootScene.js?v=5"></script>
+<script src="js/scenes/GameScene.js?v=5"></script>
+<script src="js/main.js?v=5"></script>
+<script src="js/offline.js?v=5"></script>
 <!--GAME-SCRIPTS-END-->
 </body>
 </html>

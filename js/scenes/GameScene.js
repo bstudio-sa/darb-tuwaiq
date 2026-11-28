@@ -5,9 +5,11 @@ if (window.Phaser) {
 SA.GameScene = class GameScene extends Phaser.Scene {
   constructor() { super('Game'); }
 
-  create() {
+  create(data) {
     var T = SA.TILE;
-    this.L = SA.Levels.level1;
+    // المرحلة تأتي من سجل المراحل (SA.Levels + SA.LEVEL_ORDER)؛ الكود نفسه يبني أي مرحلة
+    this.levelId = (data && data.levelId && SA.Levels[data.levelId]) ? data.levelId : (SA.App.levelId || SA.LEVEL_ORDER[0]);
+    this.L = SA.Levels[this.levelId];
     this.cfg = SA.CONFIG;
     this.worldW = this.L.width * T;
     this.worldH = SA.ROWS * T;
@@ -31,6 +33,9 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     this.powerShown = -1;
     this.pitCd = 0;        // مهلة ما بين رمية وأخرى
     this.ch = (SA.App && SA.App.character) || 'boy'; // الشخصية المختارة: boy أو girl
+    // ما أُخذ من المرحلة (بأرقام ترتيبه) — يُحفظ ليُسترجع بعد إغلاق التطبيق
+    this.taken = { coins: [], dates: [], gold: [], enemies: [] };
+    this.saveClock = 0;
 
     this.physics.world.setBounds(0, 0, this.worldW, this.worldH + 600);
     this.physics.world.setBoundsCollision(true, true, false, false);
@@ -76,7 +81,67 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     SA.UI.setLives(this.lives);
     SA.UI.setPower(0, this.cfg.powerTime);
     SA.Input.consumeJump();
+    if (data && data.resume) this.applyRun(data.resume);
   }
+
+  /* ---------- حفظ المحاولة واسترجاعها ---------- */
+  snapshot() {
+    return {
+      levelId: this.levelId,
+      character: this.ch,
+      lives: this.lives,
+      coins: this.coins,
+      elapsed: Math.round(this.elapsed * 100) / 100,
+      cp: this.cpReached,
+      power: Math.max(0, Math.round(this.powerLeft * 10) / 10),
+      taken: JSON.parse(JSON.stringify(this.taken))
+    };
+  }
+
+  applyRun(r) {
+    var tk = r.taken || {};
+    function has(list, i) { return (list || []).indexOf(i) >= 0; }
+    var self = this;
+    this.coinGroup.getChildren().slice().forEach(function (c) { if (has(tk.coins, c.idx)) c.destroy(); });
+    this.dateGroup.getChildren().slice().forEach(function (d) { if (has(tk.dates, d.idx)) { self.tweens.killTweensOf(d); d.destroy(); } });
+    this.goldGroup.getChildren().slice().forEach(function (d) {
+      if (!has(tk.gold, d.idx)) return;
+      self.tweens.killTweensOf(d);
+      if (d.glow) { self.tweens.killTweensOf(d.glow); d.glow.destroy(); }
+      d.destroy();
+    });
+    this.enemies.getChildren().slice().forEach(function (e) { if (has(tk.enemies, e.idx)) { e.alive = false; e.destroy(); } });
+    this.taken = {
+      coins: (tk.coins || []).slice(), dates: (tk.dates || []).slice(),
+      gold: (tk.gold || []).slice(), enemies: (tk.enemies || []).slice()
+    };
+    this.coins = r.coins || 0;
+    this.lives = Math.max(1, Math.min(this.cfg.maxLives, r.lives || this.cfg.lives));
+    this.elapsed = r.elapsed || 0;
+    if (r.cp) {
+      this.cpReached = true;
+      this.cpFlag.setTexture('flag_on');
+      this.respawnPoint = this.spawnAt(this.L.checkpoint.col);
+    }
+    var sp = this.respawnPoint;
+    this.player.body.reset(sp.x, sp.y);
+    this.cameras.main.centerOn(sp.x, sp.y);
+    this.invulnUntil = this.time.now + this.cfg.invulnTime;
+    SA.UI.setCoins(this.coins, this.totalCoins);
+    SA.UI.setLives(this.lives);
+    if (r.power > 0) {
+      this.powerLeft = Math.min(this.cfg.powerTime, r.power);
+      this.powerShown = -1;
+      this.aura.setVisible(true);
+      this.powerSparks.start();
+      SA.UI.setPower(this.powerLeft, this.cfg.powerTime);
+    }
+  }
+
+  saveNow() { this.saveClock = 0; if (SA.App.saveRun) SA.App.saveRun(); }
+
+  // حفظ خلال نصف ثانية (يجمع عدة عملات متتالية في حفظ واحد)
+  saveSoon() { this.saveClock = Math.max(this.saveClock, 4.5); }
 
   /* ---------- شبكة المواد الصلبة ---------- */
   buildGrid() {
@@ -212,6 +277,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     this.L.coins.forEach(function (line) {
       for (var i = 0; i < line.n; i++) {
         var coin = self.coinGroup.create((line.col + i) * T + 16, line.row * T + 16, 'coin0');
+        coin.idx = self.coinGroup.getLength() - 1;
         coin.setDepth(6);
         coin.body.setSize(18, 20);
         coin.body.allowGravity = false;
@@ -223,6 +289,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     this.dateGroup = this.physics.add.group({ allowGravity: false, immovable: true });
     this.L.dates.forEach(function (d) {
       var it = self.dateGroup.create(d.col * T + 16, d.row * T + 16, 'date').setDepth(6);
+      it.idx = self.dateGroup.getLength() - 1;
       it.body.allowGravity = false;
       self.tweens.add({ targets: it, y: it.y - 5, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     });
@@ -234,6 +301,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
       var glow = self.add.image(x, y, 'aura').setDepth(5).setScale(0.62).setAlpha(0.75);
       glow.setBlendMode(Phaser.BlendModes.ADD);
       var it = self.goldGroup.create(x, y, 'gdate').setDepth(6);
+      it.idx = self.goldGroup.getLength() - 1;
       it.body.allowGravity = false;
       it.glow = glow;
       self.tweens.add({ targets: [it, glow], y: y - 6, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
@@ -261,6 +329,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     this.L.enemies.forEach(function (e) {
       var top = self.surfaceTop(e.col);
       var en = self.enemies.create(e.col * T + 16, top * T - 12, 'sc1').setDepth(7);
+      en.idx = self.enemies.getLength() - 1;
       en.body.setSize(30, 14).setOffset(3, 6);
       en.dir = -1;
       en.alive = true;
@@ -341,6 +410,8 @@ SA.GameScene = class GameScene extends Phaser.Scene {
   collectCoin(player, coin) {
     if (!coin.body.enable) return;
     coin.body.enable = false;
+    this.taken.coins.push(coin.idx);
+    this.saveSoon();
     this.coins++;
     SA.UI.setCoins(this.coins, this.totalCoins);
     SA.Sound.play('coin');
@@ -351,6 +422,8 @@ SA.GameScene = class GameScene extends Phaser.Scene {
   collectDate(player, item) {
     if (!item.body.enable) return;
     item.body.enable = false;
+    this.taken.dates.push(item.idx);
+    this.saveSoon();
     this.tweens.killTweensOf(item);
     if (this.lives < this.cfg.maxLives) {
       this.lives++;
@@ -385,6 +458,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
   // إزالة العقرب من المرحلة (بالدعس أو بالنواة)
   defeatEnemy(enemy) {
     enemy.alive = false;
+    if (enemy.idx !== undefined) this.taken.enemies.push(enemy.idx);
     enemy.body.enable = false;
     enemy.anims.stop();
     enemy.setFlipY(true);
@@ -402,11 +476,13 @@ SA.GameScene = class GameScene extends Phaser.Scene {
   collectGolden(player, item) {
     if (!item.body.enable || this.dead) return;
     item.body.enable = false;
+    this.taken.gold.push(item.idx);
     this.tweens.killTweensOf(item);
     if (item.glow) { this.tweens.killTweensOf(item.glow); item.glow.destroy(); }
     this.sparks.explode(14, item.x, item.y);
     this.tweens.add({ targets: item, scale: 2, alpha: 0, duration: 320, onComplete: function () { item.destroy(); } });
     this.activatePower();
+    this.saveNow();
   }
 
   activatePower() {
@@ -497,6 +573,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     this.respawnPoint = this.spawnAt(this.L.checkpoint.col);
     SA.Sound.play('checkpoint');
     SA.UI.toast('نقطة حفظ: ستكمل من هنا إذا خسرت محاولة');
+    this.saveNow();
   }
 
   reachFinish() {
@@ -525,6 +602,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     this.dead = true;
     this.lives--;
     SA.UI.setLives(this.lives);
+    if (this.lives > 0) this.saveNow(); // القلب المفقود يُحفظ فورًا
     SA.Sound.play('hurt');
     this.cameras.main.shake(180, 0.006);
     var p = this.player, self = this;
@@ -565,6 +643,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     SA.Input.consumeJump();
     SA.Input.consumeThrow();
     this.invulnUntil = this.time.now + this.cfg.invulnTime;
+    this.saveNow();
   }
 
   gameOver() {
@@ -585,7 +664,12 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     this.updatePits(dt);
 
     var playing = SA.App.mode === 'playing';
-    if (playing && !this.dead && !this.won) this.elapsed += dt;
+    if (playing && !this.dead && !this.won) {
+      this.elapsed += dt;
+      // حفظ تلقائي كل 5 ثوانٍ لعب (العملات والوقت)
+      this.saveClock += dt;
+      if (this.saveClock >= 5) { this.saveClock = 0; this.saveNow(); }
+    }
     this.updatePlayer(dt, playing);
     this.updatePower(dt, playing);
   }

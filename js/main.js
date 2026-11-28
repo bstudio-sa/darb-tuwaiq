@@ -1,30 +1,36 @@
-/* نقطة التشغيل: ينشئ اللعبة ويدير حالات الشاشات (قائمة / لعب / إيقاف / نتيجة) */
+/* نقطة التشغيل: ينشئ اللعبة ويدير حالات الشاشات (قائمة / لعب / إيقاف / نتيجة)
+   + حفظ المحاولة الجارية واسترجاعها، وأحداث تطبيق الجوال (Capacitor) */
 window.SA = window.SA || {};
 
 SA.App = {
   mode: 'menu', // menu | playing | paused | result
   game: null,
   character: 'boy', // boy | girl
+  levelId: null,    // المرحلة الحالية (من SA.LEVEL_ORDER)
+  lastSave: 0,
+  started: false,
 
-  setCharacter: function (ch) {
+  setCharacter: function (ch, keepScene) {
     if (ch !== 'boy' && ch !== 'girl') return;
     this.character = ch;
-    try { localStorage.setItem('sa_character', ch); } catch (e) { /* */ }
+    SA.Store.set('sa_character', ch);
     // تحديث الشخصية الظاهرة خلف شاشة البداية
-    if (this.mode === 'menu' && this.game && this.game.scene.isActive('Game')) this.freshLevel();
+    if (!keepScene && this.mode === 'menu' && this.game && this.game.scene.isActive('Game')) this.freshLevel();
   },
 
   init: function () {
+    if (this.started) return;
+    this.started = true;
     var self = this;
     if (!window.Phaser) {
       document.getElementById('loadError').hidden = false;
       document.getElementById('menu').hidden = true;
       return;
     }
-    try {
-      var saved = localStorage.getItem('sa_character');
-      if (saved === 'boy' || saved === 'girl') this.character = saved;
-    } catch (e) { /* */ }
+    this.levelId = SA.LEVEL_ORDER[0];
+    var saved = SA.Store.get('sa_character');
+    if (saved === 'boy' || saved === 'girl') this.character = saved;
+    SA.Sound.load();
     SA.UI.init(this);
     SA.Controls.init();
     SA.Input.init({
@@ -57,10 +63,40 @@ SA.App = {
     });
 
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden && self.mode === 'playing') self.pause();
+      if (document.hidden) { self.saveRun(); if (self.mode === 'playing') self.pause(); }
     });
     window.addEventListener('blur', function () {
       if (self.mode === 'playing') self.pause();
+    });
+    window.addEventListener('pagehide', function () { self.saveRun(); });
+
+    SA.Leaderboard.init();
+    this.initNative();
+  },
+
+  /* ---------- تطبيق الجوال (Capacitor) ---------- */
+  initNative: function () {
+    var self = this, C = window.Capacitor;
+    if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
+    var App = null;
+    try { App = (C.Plugins && C.Plugins.App) || (C.registerPlugin && C.registerPlugin('App')); } catch (e) { App = null; }
+    if (!App || !App.addListener) return;
+    // الخروج للخلفية: إيقاف مؤقت + حفظ. الرجوع: إرسال النتائج المعلقة
+    App.addListener('appStateChange', function (st) {
+      if (!st.isActive) { self.saveRun(); if (self.mode === 'playing') self.pause(); }
+      else SA.Leaderboard.flush();
+    });
+    App.addListener('pause', function () { self.saveRun(); if (self.mode === 'playing') self.pause(); });
+    App.addListener('resume', function () { SA.Leaderboard.flush(); });
+    // زر الرجوع في Android: يرجع خطوة داخل اللعبة بدل إغلاقها فجأة
+    App.addListener('backButton', function () {
+      if (SA.Controls.isEditing()) SA.Controls.finishEdit();
+      else if (SA.Controls.isOpen()) SA.Controls.back();
+      else if (SA.UI.isBoardOpen()) SA.UI.closeBoard();
+      else if (self.mode === 'playing') self.pause();
+      else if (self.mode === 'paused') self.resume();
+      else if (self.mode === 'result') self.toMenu();
+      else if (App.minimizeApp) App.minimizeApp();
     });
   },
 
@@ -74,18 +110,49 @@ SA.App = {
     document.documentElement.classList.add('ready');
   },
 
-  // يعيد تشغيل المرحلة من بدايتها (قلوب كاملة وعملات صفر)
-  freshLevel: function () {
-    var sm = this.game.scene;
-    sm.stop('Game');
-    sm.start('Game');
+  scene: function () {
+    var g = this.game && this.game.scene.getScene('Game');
+    return g && g.sys && g.sys.settings.active ? g : null;
   },
 
-  start: function () {
+  // يعيد تشغيل المرحلة (data.resume = متابعة محاولة محفوظة)
+  freshLevel: function (data) {
+    var sm = this.game.scene;
+    sm.stop('Game');
+    sm.start('Game', data || { levelId: this.levelId });
+  },
+
+  /* ---------- حفظ المحاولة الجارية ---------- */
+  saveRun: function () {
+    if (this.mode !== 'playing' && this.mode !== 'paused') return false;
+    var g = this.scene();
+    if (!g || !g.snapshot || g.won || g.lives <= 0) return false;
+    SA.Progress.saveRun(g.snapshot());
+    this.lastSave = Date.now();
+    return true;
+  },
+
+  hasRun: function () { return !!SA.Progress.loadRun(); },
+
+  start: function (levelId) {
+    if (levelId && SA.Levels[levelId]) this.levelId = levelId;
+    SA.Progress.clearRun(); // محاولة جديدة تحل محل المحفوظة
     SA.Sound.unlock();
     SA.Input.clear();
     this.mode = 'playing';
-    this.freshLevel();
+    this.freshLevel({ levelId: this.levelId });
+    SA.UI.show(null);
+  },
+
+  continueRun: function () {
+    var r = SA.Progress.loadRun();
+    if (!r) { this.start(); return; }
+    this.levelId = r.levelId;
+    this.setCharacter(r.character, true);
+    SA.Sound.unlock();
+    SA.Input.clear();
+    this.mode = 'playing';
+    this.freshLevel({ levelId: r.levelId, resume: r });
     SA.UI.show(null);
   },
 
@@ -93,11 +160,17 @@ SA.App = {
     this.start();
   },
 
+  nextLevel: function () {
+    var nx = SA.Progress.nextLevel(this.levelId);
+    if (nx) this.start(nx);
+  },
+
   pause: function () {
     if (this.mode !== 'playing') return;
     this.mode = 'paused';
     this.game.scene.pause('Game');
     SA.Input.clear();
+    this.saveRun();
     SA.UI.show('pause');
   },
 
@@ -116,9 +189,10 @@ SA.App = {
   },
 
   toMenu: function () {
+    this.saveRun(); // الرجوع للقائمة من الإيقاف لا يضيّع المحاولة
     this.mode = 'menu';
     SA.Input.clear();
-    this.freshLevel();
+    this.freshLevel({ levelId: this.levelId });
     SA.UI.show('menu');
   },
 
@@ -126,6 +200,10 @@ SA.App = {
     if (this.mode !== 'playing') return;
     this.mode = 'result';
     data.character = this.character;
+    data.levelId = this.levelId;
+    data.win = true;
+    SA.Progress.clearRun();
+    SA.Progress.record(this.levelId, data);
     SA.UI.showResult(true, data);
   },
 
@@ -133,8 +211,17 @@ SA.App = {
     if (this.mode !== 'playing') return;
     this.mode = 'result';
     data.character = this.character;
+    data.levelId = this.levelId;
+    data.win = false;
+    SA.Progress.clearRun();
+    SA.Progress.record(this.levelId, data);
     SA.UI.showResult(false, data);
   }
 };
 
-window.addEventListener('load', function () { SA.App.init(); });
+// يبدأ بعد تجهيز التخزين الدائم (في التطبيق: دمج Preferences)، مع حد أقصى للانتظار
+window.addEventListener('load', function () {
+  var go = function () { SA.App.init(); };
+  var t = setTimeout(go, 1500);
+  SA.Store.ready.then(function () { clearTimeout(t); go(); }, function () { clearTimeout(t); go(); });
+});
