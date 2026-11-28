@@ -14,7 +14,7 @@
 window.SA = window.SA || {};
 
 SA.Regions = {
-  order: ['riyadh', 'makkah', 'madinah', 'asir', 'jazan', 'qassim', 'hail', 'tabuk', 'jouf', 'eastern', 'najran', 'northern'],
+  order: ['riyadh', 'makkah', 'madinah', 'asir', 'jazan', 'qassim', 'hail', 'tabuk', 'jouf', 'eastern', 'najran', 'northern', 'bahah'],
 
   list: {
     riyadh: {
@@ -88,11 +88,15 @@ SA.Regions = {
       desc: 'سهول وهضاب واسعة، ومراعٍ ربيعية تمتد على طول الحدود الشمالية.',
       map: { fill: '#cfc38f', dark: '#9f9363', decor: 'rock' },
       thumb: { sky: ['#a2d6ee', '#efe9cc'], far: { type: 'plains', color: '#b6a878' }, ground: '#c9c08a', props: ['rock', 'tree'] }
+    },
+    bahah: {
+      code: 'SA-11', name: 'منطقة الباحة', short: 'الباحة', levelId: null, label: 'left',
+      desc: 'غابات عرعر كثيفة على قمم السروات، وقرى حجرية أثرية معلّقة فوق الأودية مثل قرية ذي عين.',
+      map: { fill: '#8fb066', dark: '#62853f', decor: 'tree' },
+      thumb: { sky: ['#bcd9e6', '#edf1e6'], far: { type: 'mountains', color: '#5f8a4a' }, ground: '#8fae6a', mist: true, props: ['tree', 'tower', 'tree'] }
     }
   },
 
-  // مناطق تظهر على الخريطة بدون مرحلة (لتبقى الحدود كاملة وصحيحة)
-  extra: {
-    bahah: { code: 'SA-11', name: 'منطقة الباحة', map: { fill: '#8fb066', dark: '#62853f', decor: 'tree' } }
-  }
+  // مناطق تظهر على الخريطة بدون علامة مرحلة (فارغة الآن: كل مناطق المملكة الـ13 لها علامات)
+  extra: {}
 };

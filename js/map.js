@@ -318,7 +318,7 @@ SA.Map = (function () {
     var ids = Object.keys(pins);
     ids.forEach(function (id) {
       var p = pins[id];
-      boxes.push({ l: p.x * z - r, r: p.x * z + r, t: p.y * z - r, b: p.y * z + r });
+      boxes.push({ id: id, l: p.x * z - r, r: p.x * z + r, t: p.y * z - r, b: p.y * z + r });
     });
     if (charXY) {
       var cx = charXY[0] * z, cy = charXY[1] * z;
@@ -333,18 +333,28 @@ SA.Map = (function () {
       var p = pins[id], lab = p.el.querySelector('.mpin-label');
       lab.style.visibility = 'hidden';
       p.el.className = p.el.className.replace(/\blabel-\w+/g, '').trim();
+      p.el.classList.remove('no-label'); // ليُقاس الاسم بحجمه الحقيقي
       p.el.classList.add('label-bottom');
       var w = lab.offsetWidth, h = lab.offsetHeight, x = p.x * z, y = p.y * z;
       var pref = R.list[id].label || 'bottom';
-      var dirs = [pref].concat(['bottom', 'top', 'right', 'left'].filter(function (d) { return d !== pref; }));
+      var dirs = [pref].concat(['bottom', 'top', 'right', 'left', 'br', 'bl', 'tr', 'tl'].filter(function (d) { return d !== pref; }));
+      var o = Math.round(r * 0.72); // الزوايا: الاسم مائل بجانب العلامة
       var chosen = null, rect = null;
       for (var i = 0; i < dirs.length && !chosen; i++) {
         var d = dirs[i], q;
         if (d === 'bottom') q = { l: x - w / 2, r: x + w / 2, t: y + r + gap, b: y + r + gap + h };
         else if (d === 'top') q = { l: x - w / 2, r: x + w / 2, t: y - r - gap - h, b: y - r - gap };
         else if (d === 'right') q = { l: x + r + gap, r: x + r + gap + w, t: y - h / 2, b: y + h / 2 };
-        else q = { l: x - r - gap - w, r: x - r - gap, t: y - h / 2, b: y + h / 2 };
-        var hit = boxes.some(function (b) { return q.l < b.r && q.r > b.l && q.t < b.b && q.b > b.t; });
+        else if (d === 'left') q = { l: x - r - gap - w, r: x - r - gap, t: y - h / 2, b: y + h / 2 };
+        else if (d === 'br') q = { l: x + o, r: x + o + w, t: y + o, b: y + o + h };
+        else if (d === 'bl') q = { l: x - o - w, r: x - o, t: y + o, b: y + o + h };
+        else if (d === 'tr') q = { l: x + o, r: x + o + w, t: y - o - h, b: y - o };
+        else q = { l: x - o - w, r: x - o, t: y - o - h, b: y - o };
+        // هامش 2px لتجنّب التلامس بسبب تقريب المواضع (علامة المنطقة نفسها لا تُحسب في الزوايا)
+        var hit = boxes.some(function (b) {
+          if (b.id === id && d.length === 2) return false;
+          return q.l < b.r + 2 && q.r > b.l - 2 && q.t < b.b + 2 && q.b > b.t - 2;
+        });
         if (!hit) { chosen = d; rect = q; }
       }
       p.el.classList.remove('label-bottom');

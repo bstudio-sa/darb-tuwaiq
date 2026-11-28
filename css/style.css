@@ -607,6 +607,10 @@ kbd {
 .label-top .mpin-label { bottom: calc(var(--pin, 34px) / 2 + 3px); left: 0; transform: translateX(-50%); }
 .label-left .mpin-label { right: calc(var(--pin, 34px) / 2 + 3px); top: 0; transform: translateY(-50%); }
 .label-right .mpin-label { left: calc(var(--pin, 34px) / 2 + 3px); top: 0; transform: translateY(-50%); }
+.label-br .mpin-label { left: calc(var(--pin, 34px) * 0.36); top: calc(var(--pin, 34px) * 0.36); }
+.label-bl .mpin-label { right: calc(var(--pin, 34px) * 0.36); top: calc(var(--pin, 34px) * 0.36); }
+.label-tr .mpin-label { left: calc(var(--pin, 34px) * 0.36); bottom: calc(var(--pin, 34px) * 0.36); }
+.label-tl .mpin-label { right: calc(var(--pin, 34px) * 0.36); bottom: calc(var(--pin, 34px) * 0.36); }
 .mpin.no-label .mpin-label { display: none; }
 
 .map-chars {
