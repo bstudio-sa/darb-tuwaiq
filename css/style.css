@@ -901,3 +901,5 @@ kbd {
 .music-vol { display: flex; align-items: center; gap: 10px; justify-content: center; font-weight: 800; font-size: 0.85rem; color: #6b4a2e; }
 .music-vol input { width: 150px; accent-color: var(--maroon); min-height: 32px; }
 .music-vol input:disabled { opacity: 0.4; }
+
+img.relic-ico { image-rendering: pixelated; object-fit: contain; }

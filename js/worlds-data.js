@@ -24,10 +24,10 @@ SA.WorldsData = {
       { id: 'riyadh-2', name: 'حافة طويق', levelId: 'level2',
         desc: 'جرف طويق الشاهق يمتد مئات الكيلومترات فوق الصحراء.',
         scene: { sky: ['#8acdea', '#f3dcaa'], far: { type: 'cliff', color: '#b67a45' }, ground: '#dca45e', props: ['rock', 'tree'] } },
-      { id: 'riyadh-3', name: 'حي الطريف', levelId: null,
+      { id: 'riyadh-3', name: 'حي الطريف', levelId: 'level3',
         desc: 'أزقة طينية وقصور نجدية في الدرعية التاريخية.',
         scene: { sky: ['#94d2ee', '#f6e6be'], far: { type: 'plains', color: '#c9a06a' }, ground: '#d8ad70', props: ['mudhouse', 'mudhouse', 'palm'] } },
-      { id: 'riyadh-4', name: 'رمال الدهناء', levelId: null,
+      { id: 'riyadh-4', name: 'رمال الدهناء', levelId: 'level4',
         desc: 'عروق رملية حمراء تقطع نجد من الشمال إلى الجنوب.',
         scene: { sky: ['#8ccdea', '#f7e0b4'], far: { type: 'dunes', color: '#d9874a' }, ground: '#e8a868', props: ['tent'] } }
     ]

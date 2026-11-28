@@ -290,9 +290,15 @@ SA.UI = (function () {
     },
 
     // عنصر الجمع الخاص بالعالم + مؤشر الدرع (يختفي في المراحل التي ليس فيها عنصر خاص)
-    setRelics: function (n, total, shield, R) {
+    setRelics: function (n, total, shield, R, icon) {
       els.relicChip.hidden = !total;
       if (!total) return;
+      var ico = els.relicChip.querySelector('.relic-ico');
+      if (icon && ico && ico.getAttribute('data-src') !== icon) {
+        var img = document.createElement('img');
+        img.className = 'relic-ico'; img.alt = ''; img.src = icon; img.setAttribute('data-src', icon);
+        ico.replaceWith(img);
+      }
       els.relicCount.textContent = n;
       els.relicTotal.textContent = total;
       els.shieldIco.hidden = !shield;

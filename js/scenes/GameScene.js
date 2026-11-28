@@ -39,6 +39,9 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     // ما أُخذ من المرحلة (بأرقام ترتيبه) — يُحفظ ليُسترجع بعد إغلاق التطبيق
     this.taken = { coins: [], dates: [], gold: [], enemies: [], relics: [] };
     this.pushT = 0;        // دفعة كائن بيئي: لحظة قصيرة بدون تحكم أفقي
+    // مؤثرات وحدات العالم على الحركة (محايدة افتراضيًا): سرعة، ريح أفقية، قوة القفز
+    this.moveMul = 1; this.windX = 0; this.jumpMul = 1;
+    this.bgK = null; this.cpBeacon = null;   // حالة من مرحلة سابقة (المشهد يُعاد استخدامه)
     this.shield = false;
     this.saveClock = 0;
 
@@ -84,6 +87,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
 
     // وحدات العالم (صخور، حواف هشّة، كائنات، عنصر الجمع الخاص) — فقط ما تذكره المرحلة
     SA.Features.build(this);
+    if (this.theme.ambient) this.theme.ambient(this); // حياة في المشهد (حمام، ...) بدون تأثير على اللعب
     if (!this.relicGroup) SA.UI.setRelics(0, 0);
 
     SA.UI.setCoins(0, this.totalCoins);
@@ -415,6 +419,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
       en.dir = -1;
       en.alive = true;
       en.anims.play('scorp');
+      if (self.theme.enemyTint) en.setTint(self.theme.enemyTint); // لون عقارب العالم (مثل عقرب الدهناء الأسود)
     });
   }
 
@@ -872,7 +877,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     if (this.pushT > 0) {
       this.pushT -= dt;
     } else {
-      var target = dir * cfg.runSpeed;
+      var target = dir * cfg.runSpeed * this.moveMul + this.windX;
       var accel = onGround ? cfg.groundAccel : cfg.airAccel;
       if (vx < target) vx = Math.min(target, vx + accel * dt);
       else if (vx > target) vx = Math.max(target, vx - accel * dt);
@@ -886,7 +891,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     if (!onGround && this.coyote <= 0 && this.jumpsUsed === 0) this.jumpsUsed = 1;
     this.jumpBuf = (active && jumpPressed) ? cfg.jumpBuffer : this.jumpBuf - dt;
     if (this.jumpBuf > 0 && this.coyote > 0) {
-      b.setVelocityY(-cfg.jumpVelocity);
+      b.setVelocityY(-cfg.jumpVelocity * this.jumpMul);
       this.jumpBuf = 0;
       this.coyote = 0;
       this.jumpsUsed = 1;
