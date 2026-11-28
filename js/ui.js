@@ -25,7 +25,8 @@ SA.UI = (function () {
   }
 
   function show(name) {
-    ['menu', 'pause', 'result', 'board', 'controls', 'mapScreen'].forEach(function (n) { els[n].hidden = (n !== (name === 'map' ? 'mapScreen' : name)); });
+    var target = name === 'map' ? 'mapScreen' : name === 'world' ? 'worldScreen' : name;
+    ['menu', 'pause', 'result', 'board', 'controls', 'mapScreen', 'worldScreen', 'account'].forEach(function (n) { els[n].hidden = (n !== target); });
     var playing = (name === null);
     els.hud.hidden = !(playing || name === 'pause');
     els.touch.hidden = !(playing && touchMode);
@@ -33,7 +34,7 @@ SA.UI = (function () {
     if (name === 'menu') refreshMenu();
     if (name === 'menu' && !touchMode && els.playerName && !els.playerName.value) {
       setTimeout(function () { try { els.playerName.focus({ preventScroll: true }); } catch (e) { /* */ } }, 30);
-    } else if (name && name !== 'map') { // الخريطة تضع التركيز بنفسها
+    } else if (name && name !== 'map' && name !== 'world') { // الخريطة والعالم يضعان التركيز بنفسيهما
       var first = els[name].querySelector('.btn.primary');
       if (first && !touchMode) setTimeout(function () { try { first.focus({ preventScroll: true }); } catch (e) { /* */ } }, 30);
     } else if (document.activeElement && document.activeElement.blur) {
@@ -186,7 +187,7 @@ SA.UI = (function () {
         'board', 'boardList', 'boardNote', 'btnBoardMenu', 'btnBoardBack', 'btnResultBoard',
         'resultScore', 'startForm', 'playerName', 'nameMsg', 'saveMsg',
         'powerChip', 'powerBar', 'powerTime', 'controls', 'btnCtrlMenu', 'btnCtrlPause',
-        'continueBox', 'btnContinue', 'continueInfo', 'menuStats', 'btnNext', 'mapScreen', 'btnMapResult']
+        'continueBox', 'btnContinue', 'continueInfo', 'menuStats', 'btnNext', 'mapScreen', 'btnMapResult', 'worldScreen', 'account', 'btnAccountMenu']
         .forEach(function (id) { els[id] = $(id); });
 
       detectTouch();
@@ -204,7 +205,8 @@ SA.UI = (function () {
       click(els.btnToMenu, function () { app.toMenu(); });
       click(els.btnAgain, function () { app.restartLevel(); });
       click(els.btnNext, function () { app.nextLevel(); });
-      click(els.btnMapResult, function () { app.toMap(); });
+      click(els.btnMapResult, function () { app.toWorld(); });
+      click(els.btnAccountMenu, function () { SA.Account.open('menu'); });
       click(els.btnContinue, function () { if (validName()) app.continueRun(); });
       click(els.btnResultMenu, function () { app.toMenu(); });
       click(els.btnBoardMenu, function () { openBoard('menu'); });

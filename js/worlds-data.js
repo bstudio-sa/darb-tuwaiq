@@ -1,0 +1,233 @@
+/*
+  بيانات العوالم والمراحل — منفصلة تمامًا عن الواجهات
+  ------------------------------------------------------------
+  كل منطقة في خريطة المملكة (js/regions.js) = عالم مستقل له 3 إلى 5 مراحل.
+  - id: رقم المرحلة الثابت (لا يتغير أبدًا؛ عليه يُحفظ التقدم).
+  - levelId: ملف المرحلة القابل للعب (SA.Levels). null = «قادمة»: تظهر مقفلة ولا يمكن دخولها.
+  - scene: مشهدها المصغّر (يُرسم بكود Pixel Art في js/scenes-art.js) من عناصر بيئتها الحقيقية فقط.
+
+  ترتيب الرحلة: مراحل العالم بالترتيب، ثم العالم التالي في SA.Regions.order.
+  المرحلة تُفتح عند إكمال التي قبلها، والمرحلة «القادمة» توقف التقدم حتى تُبنى.
+
+  لإضافة مرحلة قابلة للعب: أنشئي ملفها (مثل js/level2.js) ثم ضعي levelId: 'level2' في المرحلة المطلوبة هنا.
+  لإضافة مرحلة جديدة لعالم: أضيفي عنصرًا في stages بـ id جديد.
+*/
+window.SA = window.SA || {};
+
+SA.WorldsData = {
+  riyadh: {
+    tagline: 'بيوت الطين والصحراء والنخيل',
+    stages: [
+      { id: 'riyadh-1', name: 'واحة النخيل', levelId: 'level1',
+        desc: 'أول الرحلة: واحة نخيل وبيوت طينية تحت حافة طويق.',
+        scene: { sky: ['#8fd0ee', '#f6e3b0'], far: { type: 'cliff', color: '#c98f52' }, ground: '#e0b066', props: ['palm', 'mudhouse', 'palm'] } },
+      { id: 'riyadh-2', name: 'حافة طويق', levelId: null,
+        desc: 'جرف طويق الشاهق يمتد مئات الكيلومترات فوق الصحراء.',
+        scene: { sky: ['#8acdea', '#f3dcaa'], far: { type: 'cliff', color: '#b67a45' }, ground: '#dca45e', props: ['rock', 'tent'] } },
+      { id: 'riyadh-3', name: 'حي الطريف', levelId: null,
+        desc: 'أزقة طينية وقصور نجدية في الدرعية التاريخية.',
+        scene: { sky: ['#94d2ee', '#f6e6be'], far: { type: 'plains', color: '#c9a06a' }, ground: '#d8ad70', props: ['mudhouse', 'mudhouse', 'palm'] } },
+      { id: 'riyadh-4', name: 'رمال الدهناء', levelId: null,
+        desc: 'عروق رملية حمراء تقطع نجد من الشمال إلى الجنوب.',
+        scene: { sky: ['#8ccdea', '#f7e0b4'], far: { type: 'dunes', color: '#d9874a' }, ground: '#e8a868', props: ['tent'] } }
+    ]
+  },
+  makkah: {
+    tagline: 'السروات وتهامة والبحر الأحمر',
+    stages: [
+      { id: 'makkah-1', name: 'سهول تهامة', levelId: null,
+        desc: 'سهول ساحلية دافئة بين الجبال والبحر.',
+        scene: { sky: ['#9fd6f0', '#f3e2c0'], far: { type: 'mountains', color: '#9c6a45' }, ground: '#d9a873', props: ['palm', 'rock'] } },
+      { id: 'makkah-2', name: 'جدة التاريخية', levelId: null,
+        desc: 'بيوت المرجان ورواشينها الخشبية على ساحل البحر الأحمر.',
+        scene: { sky: ['#8fd3ef', '#f1e5cf'], far: { type: 'plains', color: '#d8c3a0' }, ground: '#e3cfa6', water: 'sea', props: ['coralhouse', 'coralhouse'] } },
+      { id: 'makkah-3', name: 'ورود الطائف', levelId: null,
+        desc: 'مزارع الورد الطائفي على مرتفعات السروات المعتدلة.',
+        scene: { sky: ['#a8d8ee', '#eef0e2'], far: { type: 'mountains', color: '#7f8a5a' }, ground: '#8fa86a', props: ['rose', 'rose', 'rose'] } },
+      { id: 'makkah-4', name: 'جبال الشفا', levelId: null,
+        desc: 'قمم باردة ومنحدرات خضراء تطل على تهامة.',
+        scene: { sky: ['#b8d8e6', '#eef1ea'], far: { type: 'mountains', color: '#6f7f55' }, ground: '#86a066', mist: true, terraces: true, props: ['juniper'] } }
+    ]
+  },
+  madinah: {
+    tagline: 'النخيل والحرّات والآثار',
+    stages: [
+      { id: 'madinah-1', name: 'بساتين النخيل', levelId: null,
+        desc: 'بساتين نخيل وارفة تحيط بها الجبال.',
+        scene: { sky: ['#a6d8ef', '#efe0bf'], far: { type: 'hills', color: '#8a6a50' }, ground: '#c7ad80', props: ['palm', 'palm', 'palm'] } },
+      { id: 'madinah-2', name: 'الحرّة البركانية', levelId: null,
+        desc: 'حقول حمم سوداء قديمة وفوّهات براكين خامدة.',
+        scene: { sky: ['#a3d4ea', '#ead9b8'], far: { type: 'hills', color: '#3d3533' }, ground: '#5e4d43', props: ['rock', 'rock'] } },
+      { id: 'madinah-3', name: 'العُلا والحِجر', levelId: null,
+        desc: 'واجهات منحوتة في الصخر الرملي وتكوينات مدهشة.',
+        scene: { sky: ['#96d0ec', '#f5dcb8'], far: { type: 'mesas', color: '#c27848' }, ground: '#e2a670', props: ['tomb', 'hoodoo'] } },
+      { id: 'madinah-4', name: 'ساحل ينبع', levelId: null,
+        desc: 'شواطئ هادئة وشعاب مرجانية على البحر الأحمر.',
+        scene: { sky: ['#8bd0ee', '#eef2e6'], far: { type: 'plains', color: '#d9c7a0' }, ground: '#eedcae', water: 'sea', props: ['dhow'] } }
+    ]
+  },
+  asir: {
+    tagline: 'الجبال والقرى الحجرية والمدرجات',
+    stages: [
+      { id: 'asir-1', name: 'المدرجات الزراعية', levelId: null,
+        desc: 'مدرجات خضراء منحوتة في سفوح الجبال.',
+        scene: { sky: ['#c9dde6', '#eef2ea'], far: { type: 'mountains', color: '#4f7f45' }, ground: '#79a85a', terraces: true, props: ['juniper', 'stonehouse'] } },
+      { id: 'asir-2', name: 'رجال ألمع', levelId: null,
+        desc: 'قرية حجرية متعددة الطوابق بنوافذ ملوّنة في وادٍ أخضر.',
+        scene: { sky: ['#bfdbe8', '#eef2ea'], far: { type: 'mountains', color: '#5d7a4a' }, ground: '#7aa35c', props: ['stonehouse', 'stonehouse', 'juniper'] } },
+      { id: 'asir-3', name: 'قمم السودة', levelId: null,
+        desc: 'أعلى قمم المملكة، وضباب يغطي غابات العرعر.',
+        scene: { sky: ['#d3e1e8', '#f1f4f0'], far: { type: 'mountains', color: '#4a6e44' }, ground: '#6f9a55', mist: true, props: ['juniper', 'juniper', 'juniper'] } }
+    ]
+  },
+  jazan: {
+    tagline: 'الجزر والسواحل والمزارع',
+    stages: [
+      { id: 'jazan-1', name: 'مزارع المانجو', levelId: null,
+        desc: 'مزارع مانجو وخضرة في سهول جازان الخصبة.',
+        scene: { sky: ['#8fd3ef', '#e9f4e4'], far: { type: 'hills', color: '#4c8f55' }, ground: '#7fae5a', props: ['mango', 'mango', 'mango'] } },
+      { id: 'jazan-2', name: 'ساحل جازان', levelId: null,
+        desc: 'شواطئ دافئة وأشجار شورى تنمو في المياه.',
+        scene: { sky: ['#8bd2ef', '#eef4e6'], far: { type: 'plains', color: '#cfc08e' }, ground: '#e7d29a', water: 'sea', props: ['mangrove', 'mangrove'] } },
+      { id: 'jazan-3', name: 'جزر فرسان', levelId: null,
+        desc: 'أرخبيل في البحر الأحمر بشواطئ بيضاء وشعاب.',
+        scene: { sky: ['#86cfee', '#f0f6ee'], far: { type: 'island', color: '#d9c48e' }, ground: '#3f86b0', water: 'open', props: ['dhow'] } },
+      { id: 'jazan-4', name: 'جبال فيفاء', levelId: null,
+        desc: 'بيوت على قمم شاهقة ومدرجات خضراء بين الغيوم.',
+        scene: { sky: ['#c5dde7', '#eef3ec'], far: { type: 'mountains', color: '#4f8550' }, ground: '#6fa25a', terraces: true, mist: true, props: ['stonehouse', 'mango'] } }
+    ]
+  },
+  qassim: {
+    tagline: 'مزارع النخيل ومواسم التمور',
+    stages: [
+      { id: 'qassim-1', name: 'مزارع النخيل', levelId: null,
+        desc: 'صفوف نخيل لا نهاية لها في سلة غذاء المملكة.',
+        scene: { sky: ['#94d2ee', '#f4e6b8'], far: { type: 'dunes', color: '#d8b36a' }, ground: '#b9b264', props: ['palm', 'palm', 'palm', 'palm'] } },
+      { id: 'qassim-2', name: 'سوق التمور', levelId: null,
+        desc: 'موسم التمور وأسواقها العامرة بالأصناف.',
+        scene: { sky: ['#98d2ec', '#f5e4bc'], far: { type: 'plains', color: '#c9a77a' }, ground: '#dcb47c', props: ['datestall', 'palm', 'datestall'] } },
+      { id: 'qassim-3', name: 'بيوت عنيزة الطينية', levelId: null,
+        desc: 'حارات طينية تراثية وأبواب خشبية منقوشة.',
+        scene: { sky: ['#93d0ec', '#f4e1b8'], far: { type: 'dunes', color: '#d3a866' }, ground: '#d7ad74', props: ['mudhouse', 'palm', 'mudhouse'] } }
+    ]
+  },
+  hail: {
+    tagline: 'جبال أجا وسلمى ونقوش جبّة',
+    stages: [
+      { id: 'hail-1', name: 'جبال أجا', levelId: null,
+        desc: 'كتل جرانيتية حمراء ضخمة تحرس مدينة حائل.',
+        scene: { sky: ['#98d2ec', '#f2dcb6'], far: { type: 'mountains', color: '#a85f3f' }, ground: '#e3b27a', props: ['rock', 'palm'] } },
+      { id: 'hail-2', name: 'نقوش جبّة', levelId: null,
+        desc: 'رسوم صخرية عمرها آلاف السنين لجمال وصيّادين.',
+        scene: { sky: ['#9ad3ec', '#f4e0b8'], far: { type: 'mesas', color: '#9a5a3c' }, ground: '#e0b27c', props: ['rockart', 'rock'] } },
+      { id: 'hail-3', name: 'صحراء النفود', levelId: null,
+        desc: 'كثبان حمراء عالية تمتد إلى الأفق.',
+        scene: { sky: ['#8ccdea', '#f7dfb2'], far: { type: 'dunes', color: '#d77a45' }, ground: '#e59a60', props: ['tent'] } },
+      { id: 'hail-4', name: 'قلعة أعيرف', levelId: null,
+        desc: 'قلعة طينية تاريخية على تلّ يطل على حائل.',
+        scene: { sky: ['#96d0ec', '#f3dfb8'], far: { type: 'hills', color: '#b07a50' }, ground: '#d9ac76', props: ['fort', 'palm'] } }
+    ]
+  },
+  tabuk: {
+    tagline: 'الجبال والتكوينات الصخرية',
+    stages: [
+      { id: 'tabuk-1', name: 'جبال حسمى', levelId: null,
+        desc: 'جبال حمراء من الحجر الرملي في صحراء واسعة.',
+        scene: { sky: ['#a9dcf2', '#f4e2c8'], far: { type: 'mesas', color: '#b55e3c' }, ground: '#e7a873', props: ['rock'] } },
+      { id: 'tabuk-2', name: 'الأقواس الصخرية', levelId: null,
+        desc: 'أقواس وأعمدة نحتتها الرياح عبر آلاف السنين.',
+        scene: { sky: ['#a4d9f0', '#f5e2c6'], far: { type: 'plains', color: '#c98a5c' }, ground: '#e9b07c', props: ['arch', 'hoodoo'] } },
+      { id: 'tabuk-3', name: 'وادي الديسة', levelId: null,
+        desc: 'وادٍ أخضر بين جدران صخرية شاهقة وعيون ماء.',
+        scene: { sky: ['#a0d6ef', '#f1e6cc'], far: { type: 'mesas', color: '#a8583a' }, ground: '#c9a272', water: 'spring', props: ['palm', 'palm'] } },
+      { id: 'tabuk-4', name: 'ساحل حقل', levelId: null,
+        desc: 'جبال تنحدر إلى خليج العقبة بمياهه الصافية.',
+        scene: { sky: ['#9fd8f2', '#eef0e6'], far: { type: 'mountains', color: '#a86a4a' }, ground: '#e8cf9e', water: 'sea', props: ['rock'] } },
+      { id: 'tabuk-5', name: 'قمة اللوز', levelId: null,
+        desc: 'قمة عالية قد يكسوها الثلج في الشتاء.',
+        scene: { sky: ['#c3dcea', '#f3f3ee'], far: { type: 'mountains', color: '#8f5a40' }, ground: '#d8b08a', snow: true, props: ['rock'] } }
+    ]
+  },
+  jouf: {
+    tagline: 'الزيتون وقلعة مارد',
+    stages: [
+      { id: 'jouf-1', name: 'بساتين الزيتون', levelId: null,
+        desc: 'ملايين أشجار الزيتون في سهول الجوف.',
+        scene: { sky: ['#a0d6ee', '#eee7c4'], far: { type: 'hills', color: '#a99a6a' }, ground: '#bdb67a', props: ['olive', 'olive', 'olive'] } },
+      { id: 'jouf-2', name: 'قلعة مارد', levelId: null,
+        desc: 'قلعة حجرية عتيقة تطل على دومة الجندل.',
+        scene: { sky: ['#9cd4ee', '#efe4c2'], far: { type: 'hills', color: '#9a8a62' }, ground: '#c8b07a', props: ['fort', 'palm'] } },
+      { id: 'jouf-3', name: 'بحيرة دومة الجندل', levelId: null,
+        desc: 'بحيرة واسعة وسط الصحراء تحيط بها المزارع.',
+        scene: { sky: ['#9bd4ee', '#eceac8'], far: { type: 'plains', color: '#b6a878' }, ground: '#c2b57e', water: 'lake', props: ['palm', 'olive'] } },
+      { id: 'jouf-4', name: 'أعمدة الرجاجيل', levelId: null,
+        desc: 'أعمدة حجرية قائمة منذ آلاف السنين قرب سكاكا.',
+        scene: { sky: ['#a2d6ee', '#efe6c6'], far: { type: 'plains', color: '#b0a274' }, ground: '#c9b884', props: ['column', 'column', 'column'] } }
+    ]
+  },
+  eastern: {
+    tagline: 'الواحات والعيون والنخيل والخليج',
+    stages: [
+      { id: 'eastern-1', name: 'واحة الأحساء', levelId: null,
+        desc: 'من أكبر واحات النخيل في العالم.',
+        scene: { sky: ['#8acdea', '#f4e8cc'], far: { type: 'plains', color: '#7fa05a' }, ground: '#a8b46a', props: ['palm', 'palm', 'palm'] } },
+      { id: 'eastern-2', name: 'عيون الأحساء', levelId: null,
+        desc: 'عيون ماء طبيعية تسقي النخيل منذ القدم.',
+        scene: { sky: ['#8ccfeb', '#f1ead2'], far: { type: 'plains', color: '#86a35e' }, ground: '#b9b673', water: 'spring', props: ['palm', 'palm'] } },
+      { id: 'eastern-3', name: 'جبل القارة', levelId: null,
+        desc: 'جبل بكهوف باردة وممرات صخرية ضيّقة.',
+        scene: { sky: ['#8fcfea', '#f3e6c8'], far: { type: 'mesas', color: '#c8a070' }, ground: '#dcc28e', props: ['cave', 'palm'] } },
+      { id: 'eastern-4', name: 'شاطئ الخليج', levelId: null,
+        desc: 'سواحل هادئة وسفن تقليدية على الخليج العربي.',
+        scene: { sky: ['#88cdea', '#f4efdc'], far: { type: 'plains', color: '#e3d3a8' }, ground: '#efdcab', water: 'sea', props: ['dhow'] } },
+      { id: 'eastern-5', name: 'الربع الخالي', levelId: null,
+        desc: 'أكبر صحراء رملية متصلة في العالم.',
+        scene: { sky: ['#86c9e8', '#f8e6c0'], far: { type: 'dunes', color: '#e09a4c' }, ground: '#eebc78', props: [] } }
+    ]
+  },
+  najran: {
+    tagline: 'الأبراج الطينية والوادي',
+    stages: [
+      { id: 'najran-1', name: 'الأبراج الطينية', levelId: null,
+        desc: 'قصور طينية شاهقة بحواف بيضاء مميزة.',
+        scene: { sky: ['#93d0ec', '#f4e1bb'], far: { type: 'mountains', color: '#a8774b' }, ground: '#dcae6e', props: ['tower', 'tower', 'palm'] } },
+      { id: 'najran-2', name: 'وادي نجران', levelId: null,
+        desc: 'وادٍ خصب بمزارع الحمضيات والنخيل.',
+        scene: { sky: ['#95d2ee', '#eef0d6'], far: { type: 'mountains', color: '#8f7a52' }, ground: '#9fae66', props: ['tree', 'palm', 'tree'] } },
+      { id: 'najran-3', name: 'الأخدود', levelId: null,
+        desc: 'آثار مدينة قديمة بأحجار عليها نقوش.',
+        scene: { sky: ['#97d1ec', '#f2dfba'], far: { type: 'hills', color: '#a07a52' }, ground: '#d4ab72', props: ['ruin', 'rockart'] } },
+      { id: 'najran-4', name: 'حافة الربع الخالي', levelId: null,
+        desc: 'حيث تبدأ الرمال الكبرى جنوب شرق نجران.',
+        scene: { sky: ['#8ccde9', '#f7e3bb'], far: { type: 'dunes', color: '#df9a50' }, ground: '#e9b676', props: ['tent'] } }
+    ]
+  },
+  northern: {
+    tagline: 'السهول والمراعي ودرب زبيدة',
+    stages: [
+      { id: 'northern-1', name: 'السهول الربيعية', levelId: null,
+        desc: 'سهول تكتسي بالعشب والزهور بعد أمطار الشتاء.',
+        scene: { sky: ['#a2d6ee', '#efe9cc'], far: { type: 'plains', color: '#9faf70' }, ground: '#b5bf7c', props: ['tent', 'tree'] } },
+      { id: 'northern-2', name: 'هضاب الحماد', levelId: null,
+        desc: 'هضاب صخرية واسعة تمتد على الحدود الشمالية.',
+        scene: { sky: ['#a6d6ec', '#eee6c8'], far: { type: 'mesas', color: '#9a8a66' }, ground: '#c4b585', props: ['rock', 'rock'] } },
+      { id: 'northern-3', name: 'درب زبيدة', levelId: null,
+        desc: 'طريق الحج التاريخي ببركه ومحطاته القديمة.',
+        scene: { sky: ['#a0d4ec', '#efe4c4'], far: { type: 'plains', color: '#b6a878' }, ground: '#cdbd8a', water: 'lake', props: ['ruin', 'tent'] } }
+    ]
+  },
+  bahah: {
+    tagline: 'الغابات والقرى الحجرية والجبال',
+    stages: [
+      { id: 'bahah-1', name: 'غابة رغدان', levelId: null,
+        desc: 'غابة عرعر كثيفة على قمم السروات.',
+        scene: { sky: ['#bcd9e6', '#edf1e6'], far: { type: 'mountains', color: '#5f8a4a' }, ground: '#6f9a55', mist: true, props: ['juniper', 'juniper', 'juniper'] } },
+      { id: 'bahah-2', name: 'قرية ذي عين', levelId: null,
+        desc: 'قرية حجرية بيضاء معلّقة فوق جبل من المرمر.',
+        scene: { sky: ['#b6d8e8', '#eef1e6'], far: { type: 'mountains', color: '#7a8f5e' }, ground: '#8fae6a', props: ['stonehouse', 'stonehouse', 'palm'] } },
+      { id: 'bahah-3', name: 'قمم السراة', levelId: null,
+        desc: 'منحدرات شاهقة وغيوم تمر بين القمم.',
+        scene: { sky: ['#c7dce6', '#f0f3ee'], far: { type: 'mountains', color: '#566f48' }, ground: '#7a9a5c', mist: true, terraces: true, props: ['stonehouse', 'juniper'] } }
+    ]
+  }
+};

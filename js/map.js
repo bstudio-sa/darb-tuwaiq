@@ -30,21 +30,10 @@ SA.Map = (function () {
     return null;
   }
 
-  /* ---------- حالة كل منطقة (مفتوحة / مكتملة / مقفلة) ---------- */
+  /* ---------- حالة كل منطقة: من مراحل عالمها (js/worlds.js) ---------- */
   function state(id) {
-    var r = R.list[id], lv = r.levelId;
-    var s = { id: id, levelId: lv, playable: !!(lv && SA.Levels[lv]), unlocked: false, done: false, best: null, reason: '' };
-    if (!s.playable) { s.reason = 'قريبًا: مغامرة هذه المنطقة قيد التطوير'; return s; }
-    s.unlocked = SA.Progress.isUnlocked(lv);
-    var L = SA.Progress.level(lv);
-    s.done = !!(L && L.wins > 0);
-    s.best = L && L.plays ? L.best : null;
-    if (!s.unlocked) {
-      var i = R.order.indexOf(id), prev = null;
-      for (var j = i - 1; j >= 0; j--) { if (R.list[R.order[j]].levelId) { prev = R.list[R.order[j]]; break; } }
-      s.reason = prev ? 'أنهِ مغامرة «' + prev.short + '» لفتح هذه المنطقة' : 'مقفلة';
-    }
-    return s;
+    var w = SA.Worlds.worldState(id);
+    return { id: id, unlocked: w.unlocked, done: w.complete, doneCount: w.done, total: w.total, playable: w.playable > 0, reason: w.reason };
   }
 
   function unlockedIds() { return R.order.filter(function (id) { return state(id).unlocked; }); }
@@ -196,72 +185,8 @@ SA.Map = (function () {
     }
   }
 
-  /* ---------- المشهد المصغّر في البطاقة ---------- */
-  function drawThumb(cv, t) {
-    var w = 96, h = 54, c = cv.getContext('2d');
-    cv.width = w; cv.height = h;
-    c.imageSmoothingEnabled = false;
-    var s0 = hex(t.sky[0]), s1 = hex(t.sky[1]);
-    for (var i = 0; i < 6; i++) {
-      var m = mix(s0, s1, i / 5);
-      c.fillStyle = 'rgb(' + m.map(Math.round).join(',') + ')';
-      c.fillRect(0, Math.floor(i * h * 0.62 / 6), w, Math.ceil(h * 0.62 / 6) + 1);
-    }
-    c.fillStyle = '#f2b51e'; c.fillRect(76, 6, 8, 6); c.fillRect(77, 5, 6, 8); c.fillStyle = '#fff1a8'; c.fillRect(78, 7, 3, 2);
-    var base = 38, far = t.far;
-    c.fillStyle = far.color;
-    for (var x = 0; x < w; x++) {
-      var top;
-      if (far.type === 'mountains') top = base - 6 - Math.abs(((x * 0.9) % 24) - 12) * 1.15 - (x % 48 < 24 ? 3 : 0);
-      else if (far.type === 'dunes') top = base - 4 - 4 * Math.sin(x / 9) - 2 * Math.sin(x / 4.3);
-      else if (far.type === 'hills') top = base - 6 - 5 * Math.abs(Math.sin(x / 14));
-      else if (far.type === 'cliff') top = x > 18 && x < 74 ? base - 13 + (x % 6 === 0 ? 1 : 0) : base - 4 - Math.max(0, 6 - Math.abs(x - (x < 48 ? 18 : 74)));
-      else top = base - 3 - (x % 20 < 10 ? 1 : 0);
-      top = Math.round(top);
-      c.fillRect(x, top, 1, base - top + 2);
-      if (t.snow && far.type === 'mountains' && top < base - 15) { c.fillStyle = '#ffffff'; c.fillRect(x, top, 1, 2); c.fillStyle = far.color; }
-    }
-    if (t.mist) { c.fillStyle = 'rgba(255,255,255,0.55)'; c.fillRect(0, 22, w, 4); c.fillRect(10, 26, 40, 2); c.fillRect(60, 19, 30, 2); }
-    c.fillStyle = t.ground; c.fillRect(0, base, w, h - base);
-    c.fillStyle = 'rgba(0,0,0,0.08)';
-    for (var gx = 2; gx < w; gx += 7) c.fillRect(gx, base + 4 + (gx % 3) * 3, 3, 1);
-    if (t.sea) {
-      c.fillStyle = '#3f86b0'; c.fillRect(0, 44, 34, 10);
-      c.fillStyle = '#8cc6e4'; c.fillRect(4, 47, 5, 1); c.fillRect(16, 50, 6, 1); c.fillRect(26, 46, 4, 1);
-      c.fillStyle = '#d6eef6'; c.fillRect(34, 44, 1, 10);
-    }
-    var props = t.props || [], gap = w / (props.length + 1);
-    props.forEach(function (p, i) {
-      var x = Math.round(gap * (i + 1) + (t.sea && i === 0 ? 14 : 0)), y = base + 2;
-      prop(c, p, x, y);
-    });
-  }
-
-  function px(c, col, x, y, w, h) { c.fillStyle = col; c.fillRect(x, y, w || 1, h || 1); }
-  function prop(c, p, x, y) {
-    if (p === 'palm') {
-      px(c, '#6b4426', x, y - 13, 2, 13);
-      px(c, '#2f7a2f', x - 5, y - 15, 12, 2); px(c, '#2f7a2f', x - 7, y - 13, 4, 2); px(c, '#2f7a2f', x + 5, y - 13, 4, 2);
-      px(c, '#3f9a3a', x - 2, y - 17, 6, 2); px(c, '#c9701e', x - 1, y - 13, 2, 2);
-    } else if (p === 'house') {
-      px(c, '#b07a4c', x - 8, y - 12, 16, 12); px(c, '#8f5e36', x - 8, y - 13, 16, 1);
-      for (var i = -8; i < 8; i += 3) px(c, '#8f5e36', x + i, y - 15, 2, 2);
-      px(c, '#5a3a22', x - 2, y - 6, 4, 6); px(c, '#5a3a22', x - 6, y - 10, 2, 2); px(c, '#5a3a22', x + 4, y - 10, 2, 2);
-    } else if (p === 'tower') {
-      px(c, '#a8774b', x - 5, y - 20, 10, 20); px(c, '#f4ead6', x - 5, y - 20, 10, 2); px(c, '#f4ead6', x - 5, y - 13, 10, 1);
-      px(c, '#5a3a22', x - 3, y - 17, 2, 2); px(c, '#5a3a22', x + 1, y - 17, 2, 2); px(c, '#5a3a22', x - 1, y - 6, 3, 6);
-    } else if (p === 'tree') {
-      px(c, '#5a3a22', x, y - 6, 2, 6); px(c, '#2f6f35', x - 4, y - 13, 10, 7); px(c, '#3f8a43', x - 2, y - 15, 6, 3);
-    } else if (p === 'olive') {
-      px(c, '#6b4426', x, y - 5, 2, 5); px(c, '#6f8a3a', x - 4, y - 11, 10, 6); px(c, '#8aa34a', x - 2, y - 12, 5, 2);
-    } else if (p === 'rock') {
-      px(c, '#7a675a', x - 6, y - 6, 12, 6); px(c, '#5b4a40', x - 4, y - 9, 7, 3); px(c, '#9a8676', x - 3, y - 8, 3, 1);
-    } else if (p === 'fort') {
-      px(c, '#b08b5c', x - 9, y - 11, 18, 11); px(c, '#b08b5c', x + 4, y - 17, 6, 6);
-      for (var j = -9; j < 9; j += 3) px(c, '#8f6c43', x + j, y - 13, 2, 2);
-      px(c, '#5a3a22', x - 1, y - 6, 3, 6);
-    }
-  }
+  /* المشهد المصغّر في البطاقة: js/scenes-art.js */
+  function drawThumb(cv, t) { SA.SceneArt.draw(cv, t); }
 
   /* ---------- الشخصيتان ---------- */
   function drawChar(cv, ch) {
@@ -487,7 +412,7 @@ SA.Map = (function () {
       b.type = 'button';
       b.className = 'mpin label-' + (r.label || 'bottom');
       b.setAttribute('data-id', id);
-      b.innerHTML = '<span class="mpin-dot"><span class="mpin-ico"></span></span><span class="mpin-label">' + r.short + '</span>';
+      b.innerHTML = '<span class="mpin-dot"><span class="mpin-ico"></span><span class="mpin-count"></span></span><span class="mpin-label">' + r.short + '</span>';
       b.addEventListener('click', function (e) {
         e.preventDefault();
         if (suppressClick) return;
@@ -500,13 +425,18 @@ SA.Map = (function () {
   }
 
   function refreshPins() {
+    var cur = SA.Worlds.current().worldId; // المنطقة التي يلعب فيها اللاعب الآن
     R.order.forEach(function (id) {
       var st = state(id), p = pins[id], b = p.el;
       b.classList.toggle('open', st.unlocked);
       b.classList.toggle('done', st.done);
       b.classList.toggle('locked', !st.unlocked);
+      b.classList.toggle('current', id === cur && st.unlocked);
       b.querySelector('.mpin-ico').innerHTML = st.done ? ICON.star : st.unlocked ? String(p.n) : ICON.lock;
-      b.setAttribute('aria-label', R.list[id].name + ' — ' + (st.done ? 'مكتملة' : st.unlocked ? 'مفتوحة' : 'مقفلة'));
+      var cnt = b.querySelector('.mpin-count');
+      cnt.textContent = st.unlocked ? st.doneCount + '/' + st.total : '';
+      cnt.hidden = !st.unlocked;
+      b.setAttribute('aria-label', R.list[id].name + ' — ' + (st.done ? 'مكتملة' : st.unlocked ? 'مفتوحة، ' + st.doneCount + ' من ' + st.total + ' مراحل' : 'مقفلة') + (id === cur ? '، أنت هنا' : ''));
     });
     drawPath();
   }
@@ -538,10 +468,10 @@ SA.Map = (function () {
     el.cardDesc.textContent = r.desc;
     drawThumb(el.cardThumb, r.thumb);
     el.card.classList.toggle('is-locked', !st.unlocked);
-    var chip = st.done ? 'مكتملة ★' : st.unlocked ? 'مفتوحة' : (st.playable ? 'مقفلة' : 'قريبًا');
+    var chip = st.done ? 'مكتملة ★' : st.unlocked ? 'مفتوحة' : (/قادمة|قريبًا/.test(st.reason) ? 'قريبًا' : 'مقفلة');
     el.cardChip.textContent = chip;
     el.cardChip.className = 'mcard-chip ' + (st.done ? 'done' : st.unlocked ? 'open' : 'locked');
-    el.cardNote.textContent = st.unlocked ? (st.best !== null ? 'أفضل نتيجة لك هنا: ' + st.best : 'جاهزة للمغامرة!') : st.reason;
+    el.cardNote.textContent = st.unlocked ? 'المراحل المكتملة: ' + st.doneCount + ' من ' + st.total : st.reason;
     el.cardStart.hidden = !st.unlocked;
     el.cardLock.hidden = st.unlocked;
     el.card.hidden = false;
@@ -584,13 +514,21 @@ SA.Map = (function () {
     })(t0);
   }
 
+  // الدخول لعالم المنطقة: الخريطة تقترب من المنطقة ثم تنتقل لشاشة العالم
   function startSelected() {
     if (!selected) return false;
     var st = state(selected);
     if (!st.unlocked) { select(selected, true); return false; } // لا دخول لمنطقة مقفلة
-    SA.Progress.setMapAt(selected);
-    close(true);
-    app.start(st.levelId);
+    var id = selected, p = pins[id], v = view();
+    SA.Progress.setMapAt(id);
+    SA.Sound.play('jump');
+    el.root.classList.add('leaving');
+    var nz = Math.min(zMax, Math.max(z * 2.2, zFit * 3));
+    flyTo(nz, v.w / 2 - p.x * nz, v.h / 2 - p.y * nz, 380, function () {
+      el.root.classList.remove('leaving');
+      close(true);
+      SA.World.open(id, app);
+    });
     return true;
   }
 
@@ -631,7 +569,7 @@ SA.Map = (function () {
     built = true;
   }
 
-  function open(a) {
+  function open(a, focusId) {
     app = a || app || SA.App;
     if (!built) build();
     isOpen = true;
@@ -654,7 +592,7 @@ SA.Map = (function () {
     placeChars();
     el.chars.hidden = false;
     SA.Progress.markSeen(open);
-    var target = at;
+    var target = focusId && pins[focusId] ? focusId : at;
     if (seen.length && fresh.length) {
       target = fresh[fresh.length - 1];
       var b = pins[target].el;
@@ -693,6 +631,7 @@ SA.Map = (function () {
 
   return {
     open: open,
+    refresh: function () { if (isOpen) { paint(); refreshPins(); } },
     back: function () { back(false); },
     close: function () { close(false); },
     isOpen: function () { return isOpen; },

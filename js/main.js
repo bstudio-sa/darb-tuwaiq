@@ -27,6 +27,8 @@ SA.App = {
       document.getElementById('menu').hidden = true;
       return;
     }
+    // ترتيب المراحل القابلة للعب يُستخرج من بيانات العوالم (js/worlds-data.js)
+    if (SA.Worlds) SA.LEVEL_ORDER = SA.Worlds.levelOrder();
     this.levelId = SA.LEVEL_ORDER[0];
     var saved = SA.Store.get('sa_character');
     if (saved === 'boy' || saved === 'girl') this.character = saved;
@@ -38,6 +40,8 @@ SA.App = {
       onKeyboardUsed: function () { if (SA.UI.keyboardUsed) SA.UI.keyboardUsed(); },
       isPlaying: function () { return self.mode === 'playing'; },
       onConfirm: function () {
+        if (SA.Account.isOpen()) { SA.Account.back(); return true; }
+        if (SA.World.isOpen()) return SA.World.confirm();
         if (SA.Map.isOpen()) return SA.Map.confirm();
         if (SA.Controls.isEditing()) { SA.Controls.finishEdit(); return true; }
         if (SA.Controls.isOpen()) { SA.Controls.back(); return true; }
@@ -72,6 +76,8 @@ SA.App = {
     window.addEventListener('pagehide', function () { self.saveRun(); });
 
     SA.Leaderboard.init();
+    SA.Progress.refreshJournal();
+    SA.Profile.init();
     this.initNative();
   },
 
@@ -85,13 +91,15 @@ SA.App = {
     // الخروج للخلفية: إيقاف مؤقت + حفظ. الرجوع: إرسال النتائج المعلقة
     App.addListener('appStateChange', function (st) {
       if (!st.isActive) { self.saveRun(); if (self.mode === 'playing') self.pause(); }
-      else SA.Leaderboard.flush();
+      else { SA.Leaderboard.flush(); SA.Profile.sync(); }
     });
     App.addListener('pause', function () { self.saveRun(); if (self.mode === 'playing') self.pause(); });
     App.addListener('resume', function () { SA.Leaderboard.flush(); });
     // زر الرجوع في Android: يرجع خطوة داخل اللعبة بدل إغلاقها فجأة
     App.addListener('backButton', function () {
-      if (SA.Map.isOpen()) SA.Map.back();
+      if (SA.Account.isOpen()) SA.Account.back();
+      else if (SA.World.isOpen()) SA.World.back();
+      else if (SA.Map.isOpen()) SA.Map.back();
       else if (SA.Controls.isEditing()) SA.Controls.finishEdit();
       else if (SA.Controls.isOpen()) SA.Controls.back();
       else if (SA.UI.isBoardOpen()) SA.UI.closeBoard();
@@ -187,13 +195,24 @@ SA.App = {
   },
 
   togglePause: function () {
+    if (SA.Account.isOpen()) { SA.Account.back(); return; }
+    if (SA.World.isOpen()) { SA.World.back(); return; }          // Esc داخل العالم = رجوع للخريطة
     if (SA.Map.isOpen()) { SA.Map.back(); return; }              // Esc داخل الخريطة = رجوع
     if (SA.Controls.isOpen() || SA.Controls.isEditing()) return; // داخل إعدادات التحكم
     if (this.mode === 'playing') this.pause();
     else if (this.mode === 'paused') this.resume();
   },
 
-  // خريطة المملكة (من شاشة النتيجة)
+  // قائمة مراحل العالم الحالي (من شاشة النتيجة)
+  toWorld: function () {
+    var st = SA.Worlds.ofLevel(this.levelId);
+    this.mode = 'menu';
+    SA.Input.clear();
+    this.freshLevel({ levelId: this.levelId });
+    if (st) SA.World.open(st.worldId, this); else SA.Map.open(this);
+  },
+
+  // خريطة المملكة
   toMap: function () {
     this.mode = 'menu';
     SA.Input.clear();
