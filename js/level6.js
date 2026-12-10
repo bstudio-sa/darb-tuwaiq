@@ -168,7 +168,17 @@ SA.Levels.level6 = {
     {
       "col": 22,
       "row": 12,
-      "n": 4
+      "n": 1
+    },
+    {
+      "col": 23,
+      "row": 10,
+      "n": 1
+    },
+    {
+      "col": 24,
+      "row": 12,
+      "n": 2
     },
     {
       "col": 31,
@@ -278,7 +288,7 @@ SA.Levels.level6 = {
   ],
   "spikes": [
     {
-      "col": 28,
+      "col": 23,
       "len": 1
     },
     {

@@ -170,6 +170,16 @@ SA.Levels.level13 = {
       "col": 143,
       "row": 5,
       "len": 2
+    },
+    {
+      "col": 83,
+      "row": 8,
+      "len": 2
+    },
+    {
+      "col": 147,
+      "row": 7,
+      "len": 1
     }
   ],
   "crumbles": [
@@ -339,8 +349,13 @@ SA.Levels.level13 = {
     },
     {
       "col": 64,
+      "row": 8,
+      "n": 1
+    },
+    {
+      "col": 65,
       "row": 10,
-      "n": 2
+      "n": 1
     },
     {
       "col": 68,
@@ -455,11 +470,16 @@ SA.Levels.level13 = {
     {
       "col": 170,
       "row": 11,
-      "n": 2
+      "n": 1
+    },
+    {
+      "col": 171,
+      "row": 9,
+      "n": 1
     },
     {
       "col": 172,
-      "row": 9,
+      "row": 11,
       "n": 1
     }
   ],
@@ -479,7 +499,7 @@ SA.Levels.level13 = {
       "len": 1
     },
     {
-      "col": 63,
+      "col": 64,
       "len": 1
     },
     {
@@ -487,15 +507,7 @@ SA.Levels.level13 = {
       "len": 1
     },
     {
-      "col": 87,
-      "len": 1
-    },
-    {
       "col": 111,
-      "len": 1
-    },
-    {
-      "col": 139,
       "len": 1
     },
     {
@@ -503,7 +515,7 @@ SA.Levels.level13 = {
       "len": 1
     },
     {
-      "col": 172,
+      "col": 171,
       "len": 1
     }
   ],
@@ -565,7 +577,7 @@ SA.Levels.level13 = {
       "key": "ah_palm"
     },
     {
-      "col": 84,
+      "col": 89,
       "key": "ah_cave"
     },
     {
@@ -585,7 +597,7 @@ SA.Levels.level13 = {
     "col": 2
   },
   "checkpoint": {
-    "col": 84
+    "col": 77
   },
   "finish": {
     "col": 174

@@ -105,6 +105,11 @@ SA.Levels.level9 = {
       "col": 45,
       "row": 7,
       "len": 2
+    },
+    {
+      "col": 114,
+      "row": 11,
+      "len": 2
     }
   ],
   "movers": [
@@ -237,17 +242,7 @@ SA.Levels.level9 = {
     {
       "col": 60,
       "row": 11,
-      "n": 2
-    },
-    {
-      "col": 62,
-      "row": 9,
-      "n": 1
-    },
-    {
-      "col": 63,
-      "row": 11,
-      "n": 1
+      "n": 4
     },
     {
       "col": 67,
@@ -262,7 +257,7 @@ SA.Levels.level9 = {
     {
       "col": 82,
       "row": 13,
-      "n": 3
+      "n": 4
     },
     {
       "col": 85,
@@ -320,11 +315,6 @@ SA.Levels.level9 = {
       "n": 3
     },
     {
-      "col": 129,
-      "row": 8,
-      "n": 1
-    },
-    {
       "col": 135,
       "row": 13,
       "n": 3
@@ -352,23 +342,11 @@ SA.Levels.level9 = {
   ],
   "spikes": [
     {
-      "col": 28,
-      "len": 1
-    },
-    {
-      "col": 62,
-      "len": 1
-    },
-    {
       "col": 94,
       "len": 1
     },
     {
       "col": 106,
-      "len": 1
-    },
-    {
-      "col": 129,
       "len": 1
     },
     {
