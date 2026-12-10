@@ -40,7 +40,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     this.taken = { coins: [], dates: [], gold: [], enemies: [], relics: [] };
     this.pushT = 0;        // دفعة كائن بيئي: لحظة قصيرة بدون تحكم أفقي
     // مؤثرات وحدات العالم على الحركة (محايدة افتراضيًا): سرعة، ريح أفقية، قوة القفز
-    this.moveMul = 1; this.windX = 0; this.jumpMul = 1;
+    this.moveMul = 1; this.windX = 0; this.jumpMul = 1; this.extraJumps = 0; this.rescueFall = null;
     this.bgK = null; this.cpBeacon = null;   // حالة من مرحلة سابقة (المشهد يُعاد استخدامه)
     this.shield = false;
     this.saveClock = 0;
@@ -107,7 +107,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
       elapsed: Math.round(this.elapsed * 100) / 100,
       cp: this.cpReached,
       power: Math.max(0, Math.round(this.powerLeft * 10) / 10),
-      shield: !!this.shield,
+      shield: !!(this.shield || this.rescueReady),
       taken: JSON.parse(JSON.stringify(this.taken))
     };
   }
@@ -326,9 +326,10 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     (this.L.movers || []).forEach(function (m) {
       var w = m.len * T;
       if (m.axis === 'y') { // منصة تطلع وتنزل (بلون صخر العالم)
-        var v = self.movers.create(m.col * T + w / 2, m.fromRow * T + 8, 'plank');
+        var vk = m.key || self.theme.tiles.lift;
+        var v = self.movers.create(m.col * T + w / 2, m.fromRow * T + 8, vk || 'plank');
         v.setDisplaySize(w, 16).setDepth(2);
-        if (self.theme.id !== 'oasis') v.setTint(0xd8ad72);
+        if (!vk && self.theme.id !== 'oasis') v.setTint(0xd8ad72);
         v.body.setSize(v.width, v.height);
         v.body.allowGravity = false; v.body.immovable = true;
         v.axis = 'y';
@@ -339,7 +340,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
         v.body.setVelocityY(-v.speed);
         return;
       }
-      var p = self.movers.create(m.fromCol * T + w / 2, m.row * T + 8, 'plank');
+      var p = self.movers.create(m.fromCol * T + w / 2, m.row * T + 8, m.key || self.theme.tiles.plank || 'plank'); // قارب، حاوية... حسب العالم
       p.setDisplaySize(w, 16).setDepth(2);
       p.body.setSize(p.width, p.height);
       p.body.allowGravity = false;
@@ -413,12 +414,18 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     this.enemies = this.physics.add.group();
     this.L.enemies.forEach(function (e) {
       var top = self.surfaceTop(e.col);
-      var en = self.enemies.create(e.col * T + 16, top * T - 12, 'sc1').setDepth(7);
+      var te = self.theme.enemy; // عدو العالم (سلطعون الساحل...) أو العقرب الافتراضي
+      var en = self.enemies.create(e.col * T + 16, top * T - 12, te ? te.frames[0] : 'sc1').setDepth(7);
       en.idx = self.enemies.getLength() - 1;
       en.body.setSize(30, 14).setOffset(3, 6);
       en.dir = -1;
       en.alive = true;
-      en.anims.play('scorp');
+      if (te) {
+        var ak = 'en_' + self.theme.id;
+        if (!self.anims.exists(ak)) self.anims.create({ key: ak, frames: te.frames.map(function (f) { return { key: f }; }), frameRate: te.rate || 6, repeat: -1 });
+        if (te.body) en.body.setSize(te.body[0], te.body[1]).setOffset(te.body[2], te.body[3]);
+        en.anims.play(ak);
+      } else en.anims.play('scorp');
       if (self.theme.enemyTint) en.setTint(self.theme.enemyTint); // لون عقارب العالم (مثل عقرب الدهناء الأسود)
     });
   }
@@ -830,11 +837,18 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     });
   }
 
+  // سقوط في حفرة أو ماء: عنصر الإنقاذ (طوق النجاة) يمنعه مرة واحدة، وإلا خسارة قلب
+  fallOut() {
+    if (this.rescueFall && this.rescueFall()) return;
+    this.loseLife(true);
+  }
+
   // القفزة الثانية في الهواء: أخف قليلًا، مع دورة كاملة وحلقة غبار تحت القدمين
   doubleJump() {
     var p = this.player, b = p.body, cfg = this.cfg;
     b.setVelocityY(-cfg.doubleJumpVelocity);
-    this.jumpsUsed = cfg.maxJumps;
+    // قفزات هوائية إضافية مؤقتة (أثر عنصر العالم)؛ بدونها نفس السلوك الأصلي
+    this.jumpsUsed = this.extraJumps > 0 && this.jumpsUsed < cfg.maxJumps + this.extraJumps - 1 ? this.jumpsUsed + 1 : cfg.maxJumps + this.extraJumps;
     this.jumpBuf = 0;
     this.jumpHeld = true;
     SA.Sound.play('jump2');
@@ -856,7 +870,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     var throwPressed = In.consumeThrow();
 
     if (this.dead) return;
-    if (p.y > this.worldH + 40) { this.loseLife(true); return; }
+    if (p.y > this.worldH + 40) { this.fallOut(); return; }
 
     var active = playing && !this.won;
     var dir = 0;
@@ -897,7 +911,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
       this.jumpsUsed = 1;
       this.jumpHeld = true;
       SA.Sound.play('jump');
-    } else if (active && jumpPressed && !onGround && this.coyote <= 0 && this.jumpsUsed < cfg.maxJumps) {
+    } else if (active && jumpPressed && !onGround && this.coyote <= 0 && this.jumpsUsed < cfg.maxJumps + this.extraJumps) {
       this.doubleJump();
     }
 

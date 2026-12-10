@@ -13,7 +13,7 @@
 window.SA = window.SA || {};
 
 SA.Regions = {
-  order: ['riyadh', 'makkah', 'madinah', 'asir', 'jazan', 'qassim', 'hail', 'tabuk', 'jouf', 'eastern', 'najran', 'northern', 'bahah'],
+  order: ['riyadh', 'eastern', 'makkah', 'madinah', 'asir', 'jazan', 'qassim', 'hail', 'tabuk', 'jouf', 'najran', 'northern', 'bahah'], // الشرقية العالم الثاني
 
   list: {
     riyadh: {

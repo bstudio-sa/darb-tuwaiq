@@ -903,3 +903,10 @@ kbd {
 .music-vol input:disabled { opacity: 0.4; }
 
 img.relic-ico { image-rendering: pixelated; object-fit: contain; }
+
+/* الوجهة داخل العالم (القطيف، الخبر والظهران...) */
+.stage-dest { align-self: flex-start; font-size: 0.68rem; font-weight: 800; padding: 1px 7px; border-radius: 10px; background: #fff1c2; color: #6b4a2e; border: 1px solid rgba(74, 17, 25, 0.25); }
+.stage-dest.d-qatif { background: #e3f0c8; color: #3f5a1e; }
+.stage-dest.d-khobar { background: #d8ecf5; color: #1f4f6a; }
+.stage-dest.d-dammam { background: #e2e6ea; color: #3a4652; }
+.stage-dest.d-ahsa { background: #f6e2bf; color: #7a4a14; }

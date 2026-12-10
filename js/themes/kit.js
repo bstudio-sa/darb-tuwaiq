@@ -32,5 +32,16 @@ SA.ThemeKit = (function () {
     ctx.fillStyle = g; ctx.fillRect(0, 0, 8, 544); t.refresh();
   }
   function shadow(scene, key) { lowRes(scene, key, 16, 4, 2, function (c) { px(c, 'rgba(60,30,10,0.55)', 2, 1, 12, 2); px(c, 'rgba(60,30,10,0.35)', 0, 2, 16, 1); }); }
-  return { rng: rng, lowRes: lowRes, px: px, sky: sky, shadow: shadow, TAU: Math.PI * 2 };
+  // سلطعون الساحل: عدو مشترك لعوالم الخليج (qt_crab1 / qt_crab2)
+  function crabs(scene) {
+    function crab(c, step) {
+      px(c, '#7a1e14', 4, 5, 10, 5); px(c, '#d4442a', 5, 5, 8, 4); px(c, '#ef7a52', 6, 5, 3, 1);
+      px(c, '#1c1410', 6, 3, 1, 2); px(c, '#1c1410', 11, 3, 1, 2); px(c, '#ffffff', 6, 3, 1, 1); px(c, '#ffffff', 11, 3, 1, 1);
+      px(c, '#d4442a', 1, 3 - step, 3, 3); px(c, '#d4442a', 14, 3 - step, 3, 3); px(c, '#7a1e14', 1, 2 - step, 1, 1); px(c, '#7a1e14', 16, 2 - step, 1, 1);
+      [[4, 10], [6, 11], [11, 11], [13, 10]].forEach(function (l, i) { px(c, '#7a1e14', l[0] + (i % 2 ? step : -step), l[1], 1, 2); });
+    }
+    lowRes(scene, 'qt_crab1', 18, 13, 2, function (c) { crab(c, 0); });
+    lowRes(scene, 'qt_crab2', 18, 13, 2, function (c) { crab(c, 1); });
+  }
+  return { rng: rng, lowRes: lowRes, px: px, sky: sky, shadow: shadow, crabs: crabs, TAU: Math.PI * 2 };
 })();

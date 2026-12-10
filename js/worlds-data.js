@@ -166,23 +166,42 @@ SA.WorldsData = {
     ]
   },
   eastern: {
-    tagline: 'الواحات والعيون والنخيل والخليج',
+    tagline: 'البساتين والبحر والواحة: القطيف، الخبر والظهران، الدمام، الأحساء',
+    // الوجهات داخل العالم بالترتيب (يمكن إضافة وجهات أو مراحل لاحقًا: أضيفي المرحلة في آخر وجهتها بمعرّف جديد)
+    dests: {
+      qatif:  { name: 'القطيف', note: 'البساتين والبحر' },
+      khobar: { name: 'الخبر والظهران', note: 'الثقافة والبحر' },
+      dammam: { name: 'الدمام', note: 'المدينة والميناء' },
+      ahsa:   { name: 'الأحساء', note: 'الواحة والتراث' }
+    },
     stages: [
-      { id: 'eastern-1', name: 'واحة الأحساء', levelId: null,
-        desc: 'من أكبر واحات النخيل في العالم.',
-        scene: { sky: ['#8acdea', '#f4e8cc'], far: { type: 'plains', color: '#7fa05a' }, ground: '#a8b46a', props: ['palm', 'palm', 'palm'] } },
-      { id: 'eastern-2', name: 'عيون الأحساء', levelId: null,
-        desc: 'عيون ماء طبيعية تسقي النخيل منذ القدم.',
+      { id: 'eastern-qatif-1', dest: 'qatif', name: 'بساتين القطيف', levelId: 'level5',
+        desc: 'بساتين نخيل وليمون ولوز وتوت تسقيها السواقي.',
+        scene: { sky: ['#8fd0ee', '#eef4dc'], far: { type: 'plains', color: '#6f9a4a' }, ground: '#b9a46a', props: ['palm', 'tree', 'palm'] } },
+      { id: 'eastern-qatif-2', dest: 'qatif', name: 'مرفأ الصيادين', levelId: 'level6',
+        desc: 'قوارب الصيد تتمايل على الماء، وأسماك تقفز بين المراسي.',
+        scene: { sky: ['#86cdee', '#f2efdc'], far: { type: 'plains', color: '#d9c99a' }, ground: '#e3cf9a', water: 'sea', props: ['dhow', 'palm'] } },
+      { id: 'eastern-qatif-3', dest: 'qatif', name: 'أزقة القلعة', levelId: 'level7',
+        desc: 'بيوت وأزقة ساحلية قديمة بين البساتين والبحر.',
+        scene: { sky: ['#8ccdeb', '#f1e6cc'], far: { type: 'plains', color: '#c7ad7c' }, ground: '#d4b98a', props: ['coralhouse', 'palm'] } },
+      { id: 'eastern-khobar-1', dest: 'khobar', name: 'واجهة إثراء', levelId: 'level8',
+        desc: 'في الظهران: عمارة إثراء الحديثة بطبقاتها المميزة.',
+        scene: { sky: ['#7cc3ea', '#eef3f2'], far: { type: 'plains', color: '#b8a88a' }, ground: '#d8cfb8', props: ['tower', 'palm'] } },
+      { id: 'eastern-khobar-2', dest: 'khobar', name: 'كورنيش الخبر', levelId: 'level9',
+        desc: 'الواجهة البحرية والشاطئ والمد والجزر.',
+        scene: { sky: ['#7fc6ec', '#f3f1e2'], far: { type: 'plains', color: '#cfe3e8' }, ground: '#ecdcae', water: 'sea', props: ['palm', 'dhow'] } },
+      { id: 'eastern-dammam-1', dest: 'dammam', name: 'ميناء الدمام', levelId: 'level10',
+        desc: 'رافعات الميناء والحاويات والسفن على الأرصفة.',
+        scene: { sky: ['#82c4e6', '#ecefe8'], far: { type: 'plains', color: '#9fb2bd' }, ground: '#b9b2a2', water: 'sea', props: ['dhow', 'tower'] } },
+      { id: 'eastern-ahsa-1', dest: 'ahsa', name: 'عيون الأحساء', levelId: 'level11',
+        desc: 'عيون ماء وجداول تسقي أكبر واحة نخيل في العالم.',
         scene: { sky: ['#8ccfeb', '#f1ead2'], far: { type: 'plains', color: '#86a35e' }, ground: '#b9b673', water: 'spring', props: ['palm', 'palm'] } },
-      { id: 'eastern-3', name: 'جبل القارة', levelId: null,
-        desc: 'جبل بكهوف باردة وممرات صخرية ضيّقة.',
-        scene: { sky: ['#8fcfea', '#f3e6c8'], far: { type: 'mesas', color: '#c8a070' }, ground: '#dcc28e', props: ['cave', 'palm'] } },
-      { id: 'eastern-4', name: 'شاطئ الخليج', levelId: null,
-        desc: 'سواحل هادئة وسفن تقليدية على الخليج العربي.',
-        scene: { sky: ['#88cdea', '#f4efdc'], far: { type: 'plains', color: '#e3d3a8' }, ground: '#efdcab', water: 'sea', props: ['dhow'] } },
-      { id: 'eastern-5', name: 'الربع الخالي', levelId: null,
-        desc: 'أكبر صحراء رملية متصلة في العالم.',
-        scene: { sky: ['#86c9e8', '#f8e6c0'], far: { type: 'dunes', color: '#e09a4c' }, ground: '#eebc78', props: [] } }
+      { id: 'eastern-ahsa-2', dest: 'ahsa', name: 'سوق القيصرية', levelId: 'level12',
+        desc: 'سوق تراثي بأقواس ومظلات وبيوت أحسائية قديمة.',
+        scene: { sky: ['#8acdea', '#f3e6c8'], far: { type: 'plains', color: '#c9a978' }, ground: '#d9be8e', props: ['datestall', 'mudhouse'] } },
+      { id: 'eastern-ahsa-3', dest: 'ahsa', name: 'جبل القارة', levelId: 'level13',
+        desc: 'جبل بكهوف باردة وأعمدة وممرات صخرية ضيّقة.',
+        scene: { sky: ['#8fcfea', '#f3e6c8'], far: { type: 'mesas', color: '#c8a070' }, ground: '#dcc28e', props: ['cave', 'palm'] } }
     ]
   },
   najran: {

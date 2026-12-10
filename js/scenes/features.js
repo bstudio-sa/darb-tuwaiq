@@ -12,6 +12,11 @@
     beams:     أخشاب بارزة من الجدران: منصات يُقفز إليها من تحت         [{ col, row, len }]
     quicksand: رمال متحركة على سطح الأرض: تبطئ وتضعف القفز وتسحب للأسفل [{ from, to }]
     winds:     هبّات رياح رملية دورية تدفع أفقيًا (مع تحذير قبلها)       [{ from, to, dir, force }]
+    tides:     مد وجزر: ماء يرتفع وينخفض ببطء فوق أرض منخفضة؛ لمسه = سقوط  [{ from, to, low, high, period, phase }]
+    springs:   عيون ماء تقذف اللاعب عاليًا إذا وقف عليها                  [{ col, power }]
+    jumpers:   أسماك تقفز من الماء في الفجوات؛ لمسها يضر                   [{ col, top, period, phase }]
+    conveyors: سيور نقل على الأرصفة تدفع اللاعب أثناء الوقوف عليها        [{ from, to, dir, speed }]
+    (أثر العنصر الخاص يشمل أيضًا: jump قفزة أعلى | glide هبوط بطيء | triple قفزة هوائية إضافية | rescue ينقذ من سقطة واحدة)
 */
 window.SA = window.SA || {};
 
@@ -163,13 +168,30 @@ SA.Features = (function () {
       s.effectT = 0; s.effectOn = null;
       // الضربة الأولى يمتصها الدرع (السقوط في حفرة لا يُمتص)
       if ((R.effect || 'shield') === 'shield') s.absorbHit = function () { return relics.absorb(s); };
+      if (R.effect === 'rescue') s.rescueFall = function () { return relics.rescue(s); };
       relics.hud(s);
+    },
+    // طوق النجاة: بدل خسارة قلب في الحفرة/الماء يرجع اللاعب لآخر أرض آمنة
+    rescue: function (s) {
+      if (!s.rescueReady || !s.safePos) return false;
+      s.rescueReady = false;
+      var b = s.player.body;
+      b.reset(s.safePos.x, s.safePos.y);
+      b.setVelocity(0, -200);
+      s.invulnUntil = s.time.now + 1200;
+      s.shieldImg.setVisible(false);
+      s.sparks.explode(14, s.safePos.x, s.safePos.y);
+      SA.Sound.play('checkpoint');
+      SA.UI.toast(s.theme.relic.usedText || 'أنقذك!');
+      relics.hud(s);
+      s.saveSoon();
+      return true;
     },
     hud: function (s) {
       var R = s.theme.relic;
       // أيقونة العداد = رسمة عنصر هذا العالم نفسه (حجر، دلّة، فقع...)
       if (!R._icon) { try { R._icon = s.textures.get(R.key).getSourceImage().toDataURL(); } catch (e) { R._icon = ''; } }
-      SA.UI.setRelics(s.relicsGot, s.relicTotal, s.shield || s.effectT > 0, R, R._icon);
+      SA.UI.setRelics(s.relicsGot, s.relicTotal, s.shield || s.effectT > 0 || !!s.rescueReady, R, R._icon);
     },
     collect: function (s, it) {
       if (!it.body.enable || s.dead) return;
@@ -196,6 +218,12 @@ SA.Features = (function () {
     apply: function (s, fresh) {
       var R = s.theme.relic, fx = R.effect || 'shield';
       if (fx === 'shield') return relics.setShield(s, true, fresh);
+      if (fx === 'rescue') { // طوق النجاة: جاهز حتى يُستخدم مرة
+        s.rescueReady = true;
+        s.shieldImg.setVisible(true).setAlpha(0.8);
+        relics.hud(s);
+        return;
+      }
       s.effectT = R.duration || 8;
       s.effectOn = fx;
       relics.hud(s);
@@ -218,12 +246,22 @@ SA.Features = (function () {
       return true;
     },
     update: function (s, dt) {
+      // آخر أرض آمنة (لطوق النجاة)
+      var pb0 = s.player.body;
+      if (pb0.enable && !s.dead && pb0.blocked.down && s.isSolidAt(s.player.x, pb0.bottom + 4) && s.isSolidAt(pb0.left + 2, pb0.bottom + 4) && s.isSolidAt(pb0.right - 2, pb0.bottom + 4)) s.safePos = { x: s.player.x, y: s.player.y - 4 };
+      if (s.rescueReady) { s.shieldImg.setPosition(s.player.x, s.player.y + 2).setVisible(!s.dead).setAlpha(0.6 + 0.2 * Math.sin(s.time.now / 200)); }
       if (s.effectT > 0) {
         s.effectT -= dt;
         var p0 = s.player;
         if (s.effectOn === 'speed') {
           s.moveMul *= 1.4;
           if (Math.random() < 0.5) s.puff.explode(1, p0.x - (p0.flipX ? -10 : 10), p0.body.bottom - 3);
+        } else if (s.effectOn === 'jump') {
+          s.jumpMul *= 1.3;
+        } else if (s.effectOn === 'triple') {
+          s.extraJumps = 1;
+        } else if (s.effectOn === 'glide') { // هبوط بطيء مثل الريشة
+          if (!p0.body.blocked.down && p0.body.velocity.y > 130) p0.body.setVelocityY(130);
         } else if (s.effectOn === 'magnet') { // العملات القريبة تنجذب للاعب
           s.coinGroup.getChildren().forEach(function (c) {
             var dx = p0.x - c.x, dy = p0.y - c.y, d = Math.sqrt(dx * dx + dy * dy);
@@ -249,8 +287,10 @@ SA.Features = (function () {
         it.destroy();
       });
       s.relicsGot = (taken || []).length;
-      if ((s.theme.relic.effect || 'shield') === 'shield') self.setShield(s, !!shield, false);
-      if (shield) s.shieldImg.setAlpha(0.85);
+      var fx = s.theme.relic.effect || 'shield';
+      if (fx === 'shield') self.setShield(s, !!shield, false);
+      if (fx === 'rescue' && shield) { s.rescueReady = true; s.shieldImg.setVisible(true); }
+      if (shield && (fx === 'shield' || fx === 'rescue')) s.shieldImg.setAlpha(0.85);
       self.hud(s);
     }
   };
@@ -342,24 +382,124 @@ SA.Features = (function () {
     }
   };
 
-  var all = { crumbles: crumbles, creatures: creatures, relics: relics, beams: beams, quicksand: quicksand, winds: winds };
+  /* ---------- مد وجزر ---------- */
+  var tides = {
+    build: function (s, list) {
+      var t = T(), key = s.theme.tiles.water;
+      s.tideList = list.map(function (z) {
+        var x = z.from * t, w = (z.to - z.from + 1) * t;
+        var body = s.add.rectangle(x, 0, w, 10, s.theme.waterColor || 0x2f7fb0, 0.72).setOrigin(0, 0).setDepth(9);
+        var top = key ? s.add.tileSprite(x, 0, w, 16, key).setOrigin(0, 1).setDepth(9) : null;
+        return { x: x, right: x + w, low: z.low, high: z.high, period: z.period || 8, phase: z.phase || 0, body: body, top: top, y: z.low * t };
+      });
+      s.tideT = 0;
+    },
+    level: function (s, z) { // 0 = جزر، 1 = مد
+      return 0.5 - 0.5 * Math.cos(Math.PI * 2 * (s.tideT / z.period + z.phase));
+    },
+    update: function (s, dt) {
+      var t = T(), p = s.player, b = p.body;
+      s.tideT += dt;
+      s.tideList.forEach(function (z) {
+        var k = tides.level(s, z);
+        z.y = (z.low - (z.low - z.high) * k) * t;
+        var h = s.worldH + SA.TOUCH_VIEW_EXTRA + 64 - z.y;
+        z.body.setPosition(z.x, z.y).setSize(z.right - z.x, h);
+        z.body.height = h; z.body.geom && (z.body.geom.height = h);
+        if (z.top) { z.top.setPosition(z.x, z.y + 4); z.top.tilePositionX += dt * 20; }
+        // الماء يغمر القدمين = سقوط (عادل: يرتفع ببطء ويُرى)
+        if (b.enable && !s.dead && !s.won && p.x > z.x && p.x < z.right && b.bottom > z.y + 12) s.fallOut();
+      });
+    }
+  };
+
+  /* ---------- عيون ماء تقذف للأعلى ---------- */
+  var springs = {
+    build: function (s, list) {
+      var t = T(), key = s.theme.tiles.spring;
+      s.springList = list.map(function (sp) {
+        var top = s.surfaceTop(sp.col);
+        var img = s.add.image(sp.col * t + 16, top * t + 2, key).setOrigin(0.5, 1).setDepth(4);
+        s.tweens.add({ targets: img, scaleY: 1.12, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+        return { x: sp.col * t, right: (sp.col + 1) * t, top: top * t, power: sp.power || 880, img: img, cd: 0 };
+      });
+    },
+    update: function (s, dt) {
+      var p = s.player, b = p.body;
+      s.springList.forEach(function (sp) {
+        sp.cd -= dt;
+        if (sp.cd <= 0 && b.enable && !s.dead && b.velocity.y >= 0 && b.blocked.down && Math.abs(b.bottom - sp.top) < 4 && p.x > sp.x - 6 && p.x < sp.right + 6) {
+          sp.cd = 0.25;
+          b.setVelocityY(-sp.power);
+          s.jumpsUsed = 1;
+          s.puff.explode(10, p.x, sp.top - 4);
+          s.tweens.add({ targets: sp.img, scaleY: 1.5, duration: 90, yoyo: true });
+          SA.Sound.play(s.theme.sounds && s.theme.sounds.spring || 'jump2');
+        }
+      });
+    }
+  };
+
+  /* ---------- أسماك تقفز من الماء ---------- */
+  var jumpers = {
+    build: function (s, list) {
+      var t = T(), key = s.theme.tiles.fish;
+      s.jumperList = list.map(function (j) {
+        var img = s.add.image(j.col * t + 16, s.worldH + 40, key).setDepth(8);
+        return { x: j.col * t + 16, topY: (j.top || 8) * t, period: j.period || 2.6, t: (j.phase || 0) * (j.period || 2.6), img: img };
+      });
+    },
+    update: function (s, dt) {
+      var p = s.player;
+      s.jumperList.forEach(function (j) {
+        j.t = (j.t + dt) % j.period;
+        var air = 1.2, k = j.t / air;               // 1.2 ث في الهواء ثم يختفي تحت الماء
+        if (k > 1) { j.img.setVisible(false); return; }
+        var base = s.worldH + 20, y = base - (base - j.topY) * 4 * k * (1 - k);
+        j.img.setVisible(true).setPosition(j.x, y).setRotation(k < 0.5 ? -0.5 : 0.5).setFlipY(false);
+        var box = { x: j.x - 12, right: j.x + 12, y: y - 10, bottom: y + 10 };
+        if (alive(s) && overlaps(box, playerBox(s))) s.hurt();
+      });
+    }
+  };
+
+  /* ---------- سيور نقل (الميناء) ---------- */
+  var conveyors = {
+    build: function (s, list) {
+      var t = T(), key = s.theme.tiles.belt;
+      s.beltList = list.map(function (cv) {
+        var top = s.surfaceTop(cv.from), x = cv.from * t, w = (cv.to - cv.from + 1) * t;
+        var ts = s.add.tileSprite(x, top * t, w, 12, key).setOrigin(0, 0).setDepth(2);
+        return { x: x, right: x + w, top: top * t, dir: cv.dir || 1, speed: cv.speed || 120, ts: ts };
+      });
+    },
+    update: function (s, dt) {
+      var p = s.player, b = p.body;
+      s.beltList.forEach(function (cv) {
+        cv.ts.tilePositionX -= cv.dir * cv.speed * dt * 0.5;
+        if (b.enable && !s.dead && b.blocked.down && Math.abs(b.bottom - cv.top) < 4 && p.x > cv.x && p.x < cv.right) s.windX += cv.dir * cv.speed;
+      });
+    }
+  };
+
+  var all = { conveyors: conveyors, tides: tides, springs: springs, jumpers: jumpers, crumbles: crumbles, creatures: creatures, relics: relics, beams: beams, quicksand: quicksand, winds: winds };
 
   return {
     // يبني الوحدات التي تذكرها المرحلة فقط
     build: function (s) {
       // المشهد نفسه يُعاد استخدامه بين المراحل: نمسح أي حالة من مرحلة سابقة
       ['crumbleGroup', 'crumbles', 'creatureGroup', 'creatureList', 'relicGroup', 'relicTotal', 'relicsGot',
-       'shieldImg', 'absorbHit', 'effectOn', 'beamGroup', 'sands', 'sinkImg', 'windZones', 'streaks', 'windActive'].forEach(function (k) { s[k] = null; });
+       'shieldImg', 'absorbHit', 'effectOn', 'rescueFall', 'rescueReady', 'safePos', 'tideList', 'springList', 'jumperList', 'beltList', 'beamGroup', 'sands', 'sinkImg', 'windZones', 'streaks', 'windActive'].forEach(function (k) { s[k] = null; });
       s.shield = false; s.effectT = 0; s.sinkT = 0; s.pushCd = 0;
       s.moveMul = 1; s.windX = 0; s.jumpMul = 1;
       s.features = [];
-      ['beams', 'quicksand', 'crumbles', 'creatures', 'winds', 'relics'].forEach(function (k) {
+      ['beams', 'quicksand', 'conveyors', 'springs', 'crumbles', 'creatures', 'winds', 'jumpers', 'tides', 'relics'].forEach(function (k) {
         var list = s.L[k];
         if (list && list.length) { all[k].build(s, list); s.features.push(all[k]); }
       });
     },
     update: function (s, dt) {
-      s.moveMul = 1; s.windX = 0; s.jumpMul = 1;   // تُحسب من جديد كل إطار
+      s.moveMul = 1; s.windX = 0; s.jumpMul = 1; s.extraJumps = 0;   // تُحسب من جديد كل إطار
       for (var i = 0; i < s.features.length; i++) s.features[i].update(s, dt);
     },
     relics: relics

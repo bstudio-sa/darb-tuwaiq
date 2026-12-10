@@ -88,10 +88,11 @@ SA.World = (function () {
         (ss.badge ? '<span class="stage-medal" title="وسام المرحلة">' + ICON.medal + '</span>' : '') +
         (ss.status === 'soon' || ss.status === 'locked' ? '<span class="stage-badge lock">' + ICON.lock + '</span>' : '') +
         '</span>' +
+        (data.dests && d.dest ? '<span class="stage-dest d-' + d.dest + '">' + data.dests[d.dest].name + '</span>' : '') + // الوجهة داخل العالم
         '<span class="stage-name">' + d.name + '</span>' +
         '<span class="stage-desc">' + d.desc + '</span>' +
         '<span class="stage-meta">' + meta + '</span>';
-      var label = d.name + ' — ' + ({ done: 'مكتملة', open: 'مفتوحة', soon: 'قادمة قريبًا', locked: 'مقفلة' })[ss.status];
+      var label = (data.dests && d.dest ? data.dests[d.dest].name + ': ' : '') + d.name + ' — ' + ({ done: 'مكتملة', open: 'مفتوحة', soon: 'قادمة قريبًا', locked: 'مقفلة' })[ss.status];
       if (ss.status === 'done') label += '، أعلى نتيجة ' + ss.best + (ss.bestTime ? '، أسرع وقت ' + fmtTime(ss.bestTime) : '') + (ss.badge ? '، معها الوسام' : '');
       b.setAttribute('aria-label', label);
       if (ss.status === 'soon' || ss.status === 'locked') b.setAttribute('aria-disabled', 'true');
