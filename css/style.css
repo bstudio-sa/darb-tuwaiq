@@ -910,3 +910,7 @@ img.relic-ico { image-rendering: pixelated; object-fit: contain; }
 .stage-dest.d-khobar { background: #d8ecf5; color: #1f4f6a; }
 .stage-dest.d-dammam { background: #e2e6ea; color: #3a4652; }
 .stage-dest.d-ahsa { background: #f6e2bf; color: #7a4a14; }
+.stage-dest.d-taif { background: #fbe0ea; color: #8a2a4a; }
+.stage-dest.d-makkah { background: #eee4d8; color: #5a4436; }
+.stage-dest.d-jeddah { background: #d6f0ee; color: #1f5a5a; }
+.stage-dest.d-qunfudhah { background: #fde6cc; color: #8a4a1a; }

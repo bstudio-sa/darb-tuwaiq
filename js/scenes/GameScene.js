@@ -325,6 +325,35 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     this.movers = this.physics.add.group({ allowGravity: false, immovable: true });
     (this.L.movers || []).forEach(function (m) {
       var w = m.len * T;
+      if (m.axis === 'path') { // عربة تلفريك: تسير على سلك مائل بين محطتين وتتوقف قليلًا عند كل محطة
+        var ck = m.key || self.theme.tiles.cabin || 'plank';
+        var x1 = m.x1 * T + w / 2, y1 = m.y1 * T + 8, x2 = m.x2 * T + w / 2, y2 = m.y2 * T + 8;
+        var c = self.movers.create(x1, y1, ck);
+        c.setDisplaySize(w, 16).setDepth(3);
+        c.body.setSize(c.width, c.height);
+        c.body.allowGravity = false; c.body.immovable = true;
+        c.axis = 'path';
+        c.x1 = x1; c.y1 = y1; c.x2 = x2; c.y2 = y2;
+        var len = Math.hypot(x2 - x1, y2 - y1) || 1;
+        c.ux = (x2 - x1) / len; c.uy = (y2 - y1) / len; c.len = len;
+        c.speed = m.speed || 70; c.pause = m.pause !== undefined ? m.pause : 1.2;
+        c.pos = (m.phase || 0) * len; c.dir = 1; c.wait = 0;
+        c.lastX = c.x; c.lastY = c.y; c.dx = 0; c.dy = 0;
+        if (self.theme.tiles.cabinTop) { // جسم الكابينة والذراع المعلّق (رسم فقط، بدون تصادم)
+          c.hang = self.add.image(c.x, c.y - 4, self.theme.tiles.cabinTop).setOrigin(0.5, 1).setDepth(-1);
+        }
+        if (m.cable !== false) {
+          var g = self.add.graphics().setDepth(-1.5);
+          g.lineStyle(2, 0x2a2a30, 1);
+          var off = self.theme.cableOffset || 110;
+          g.lineBetween(x1 - c.ux * 60, y1 - off - c.uy * 60, x2 + c.ux * 60, y2 - off + c.uy * 60);
+          if (self.theme.tiles.station) {
+            self.add.image(x1 - c.ux * 40, y1 + 10, self.theme.tiles.station).setOrigin(0.5, 1).setDepth(-1.6);
+            self.add.image(x2 + c.ux * 40, y2 + 10, self.theme.tiles.station).setOrigin(0.5, 1).setDepth(-1.6).setFlipX(true);
+          }
+        }
+        return;
+      }
       if (m.axis === 'y') { // منصة تطلع وتنزل (بلون صخر العالم)
         var vk = m.key || self.theme.tiles.lift;
         var v = self.movers.create(m.col * T + w / 2, m.fromRow * T + 8, vk || 'plank');
@@ -538,6 +567,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
 
   touchEnemy(player, enemy) {
     if (!enemy.alive || this.dead || this.won || SA.App.mode !== 'playing') return;
+    if (this.calm) return; // عطر الورد: الأعداء هادئون ولا يؤذون
     var pb = player.body, eb = enemy.body;
     var wasAbove = pb.prev.y + pb.height <= eb.prev.y + 8;
     if (pb.velocity.y > 0 && (wasAbove || pb.bottom <= eb.top + 10)) {
@@ -766,7 +796,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     var dt = Math.min(delta, 50) / 1000;
     this.updateBackground(time);
 
-    this.updateMovers();
+    this.updateMovers(dt);
     this.updateEnemies();
     this.updatePits(dt);
 
@@ -784,19 +814,43 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     SA.Music.want(playing && !this.won && this.theme.music ? this.theme.music : null);
   }
 
-  updateMovers() {
+  updateMovers(dt) {
+    var k = this.timeMul || 1; // إبطاء الزمن (أثر عنصر العالم)
+    dt = dt || 0;
     this.movers.getChildren().forEach(function (m) {
       m.dx = m.x - m.lastX; // كم تحركت المنصة في هذا الإطار
       m.lastX = m.x;
+      if (m.axis === 'path') {
+        m.dy = m.y - m.lastY;
+        m.lastY = m.y;
+        // التلفريك لا يتأثر بإبطاء الزمن (حتى لا يطول انتظاره)
+        if (m.wait > 0) m.wait -= dt;
+        else {
+          m.pos += m.dir * m.speed * dt;
+          if (m.pos >= m.len) { m.pos = m.len; m.dir = -1; m.wait = m.pause; }
+          else if (m.pos <= 0) { m.pos = 0; m.dir = 1; m.wait = m.pause; }
+        }
+        // سرعة تقود الجسم إلى موضعه الصحيح على السلك (حركة ناعمة مع الفيزياء)
+        var tx = m.x1 + m.ux * m.pos, ty = m.y1 + m.uy * m.pos;
+        var inv = dt > 0 ? 1 / Math.max(dt, 1 / 120) : 60;
+        m.body.setVelocity((tx - m.x) * inv, (ty - m.y) * inv);
+        if (m.hang) m.hang.setPosition(m.x, m.y - 4);
+        return;
+      }
+      if (m.axis === 'float') { m.dy = m.y - m.lastY; m.lastY = m.y; return; } // تحركها وحدة الماء
       if (m.axis === 'y') {
         m.dy = m.y - m.lastY;
         m.lastY = m.y;
-        if (m.y <= m.minY && m.body.velocity.y <= 0) m.body.setVelocityY(m.speed);
-        else if (m.y >= m.maxY && m.body.velocity.y >= 0) m.body.setVelocityY(-m.speed);
+        var vy = m.body.velocity.y;
+        if (m.y <= m.minY && vy <= 0) m.body.setVelocityY(m.speed * k);
+        else if (m.y >= m.maxY && vy >= 0) m.body.setVelocityY(-m.speed * k);
+        else if (vy !== 0) m.body.setVelocityY((vy > 0 ? 1 : -1) * m.speed * k);
         return;
       }
-      if (m.x <= m.minX && m.body.velocity.x <= 0) m.body.setVelocityX(m.speed);
-      else if (m.x >= m.maxX && m.body.velocity.x >= 0) m.body.setVelocityX(-m.speed);
+      var vx = m.body.velocity.x;
+      if (m.x <= m.minX && vx <= 0) m.body.setVelocityX(m.speed * k);
+      else if (m.x >= m.maxX && vx >= 0) m.body.setVelocityX(-m.speed * k);
+      else if (vx !== 0) m.body.setVelocityX((vx > 0 ? 1 : -1) * m.speed * k);
     });
     // تحريك اللاعب مع المنصة التي يقف عليها
     var p = this.player, pb = p.body;
@@ -804,14 +858,14 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     if (!this.riding && !this.dead && pb.enable) {
       var self = this;
       this.movers.getChildren().forEach(function (m) {
-        if (m.axis !== 'y' || self.riding) return;
+        if ((m.axis !== 'y' && m.axis !== 'path' && m.axis !== 'float') || self.riding) return;
         var mb = m.body;
         if (pb.right > mb.left + 2 && pb.x < mb.right - 2 && Math.abs(pb.bottom - (mb.top - m.dy)) <= 6 && pb.velocity.y >= mb.velocity.y - 40) self.riding = m;
       });
     }
     if (this.riding && !this.dead && pb.enable) {
       p.x += this.riding.dx;
-      if (this.riding.axis === 'y' && pb.velocity.y >= this.riding.body.velocity.y - 40) {
+      if ((this.riding.axis === 'y' || this.riding.axis === 'path' || this.riding.axis === 'float') && pb.velocity.y >= this.riding.body.velocity.y - 40) {
         p.y += this.riding.body.top - pb.bottom;   // يلتصق بسطحها
         pb.setVelocityY(this.riding.body.velocity.y);
       }
@@ -821,7 +875,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
   }
 
   updateEnemies() {
-    var self = this, speed = this.cfg.enemySpeed;
+    var self = this, speed = this.cfg.enemySpeed * (this.timeMul || 1) * (this.calm ? 0 : 1);
     this.enemies.getChildren().forEach(function (e) {
       if (!e.alive) return;
       var b = e.body;
@@ -880,7 +934,14 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     }
     // أرض حقيقية فقط: الأرض والطوب، أو المنصة المتحركة.
     // (تداخل العملات والتمر يرفع touching.down أيضًا، فلا نعتمد عليه وحده)
-    var onGround = b.blocked.down || (!!this.onMover && b.touching.down);
+    // وحدة تتحكم باللاعب كليًا (السباحة مثلًا) — بدونها نفس السلوك الأصلي
+    if (this.controlHook && this.controlHook(dt, dir, jumpPressed, active)) {
+      if (dir !== 0) p.setFlipX(dir < 0);
+      if (this.time.now < this.invulnUntil) p.setAlpha(Math.floor(this.time.now / 80) % 2 ? 0.35 : 1);
+      else if (p.alpha !== 1) p.setAlpha(1);
+      return;
+    }
+    var onGround = b.blocked.down || (!!this.onMover && b.touching.down) || !!this.extraGround;
     if (onGround) {
       this.jumpsUsed = 0;
       if (this.spinTween && b.velocity.y >= 0) { this.spinTween.stop(); this.spinTween = null; p.setAngle(0); }
@@ -911,8 +972,12 @@ SA.GameScene = class GameScene extends Phaser.Scene {
       this.jumpsUsed = 1;
       this.jumpHeld = true;
       SA.Sound.play('jump');
+    } else if (active && jumpPressed && !onGround && this.coyote <= 0 && this.wallHook && this.wallHook(dir)) {
+      // قفزة من الجدار (أثر عنصر العالم)
     } else if (active && jumpPressed && !onGround && this.coyote <= 0 && this.jumpsUsed < cfg.maxJumps + this.extraJumps) {
       this.doubleJump();
+    } else if (active && jumpPressed && !onGround && this.coyote <= 0 && this.airHook) {
+      this.airHook(dir); // اندفاع هوائي بعد استهلاك القفزات (أثر عنصر العالم)
     }
 
     // رمي النواة أثناء قوة النواة (بمعدل محدود)

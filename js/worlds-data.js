@@ -33,20 +33,35 @@ SA.WorldsData = {
     ]
   },
   makkah: {
-    tagline: 'السروات وتهامة والبحر الأحمر',
+    tagline: 'الورد والجبال والبحر الأحمر: الطائف، مكة، جدة، القنفذة',
+    dests: {
+      taif:      { name: 'الطائف', note: 'الورد والجبال والبساتين' },
+      makkah:    { name: 'مكة المكرمة', note: 'الجبال والدروب القديمة' },
+      jeddah:    { name: 'جدة', note: 'البلد والبحر الأحمر' },
+      qunfudhah: { name: 'القنفذة', note: 'الساحل والمانجروف' }
+    },
     stages: [
-      { id: 'makkah-1', name: 'سهول تهامة', levelId: null,
-        desc: 'سهول ساحلية دافئة بين الجبال والبحر.',
-        scene: { sky: ['#9fd6f0', '#f3e2c0'], far: { type: 'mountains', color: '#9c6a45' }, ground: '#d9a873', props: ['palm', 'rock'] } },
-      { id: 'makkah-2', name: 'جدة التاريخية', levelId: null,
-        desc: 'بيوت المرجان ورواشينها الخشبية على ساحل البحر الأحمر.',
-        scene: { sky: ['#8fd3ef', '#f1e5cf'], far: { type: 'plains', color: '#d8c3a0' }, ground: '#e3cfa6', water: 'sea', props: ['coralhouse', 'coralhouse'] } },
-      { id: 'makkah-3', name: 'ورود الطائف', levelId: null,
-        desc: 'مزارع الورد الطائفي على مرتفعات السروات المعتدلة.',
-        scene: { sky: ['#a8d8ee', '#eef0e2'], far: { type: 'mountains', color: '#7f8a5a' }, ground: '#8fa86a', props: ['rose', 'rose', 'rose'] } },
-      { id: 'makkah-4', name: 'جبال الشفا', levelId: null,
-        desc: 'قمم باردة ومنحدرات خضراء تطل على تهامة.',
-        scene: { sky: ['#b8d8e6', '#eef1ea'], far: { type: 'mountains', color: '#6f7f55' }, ground: '#86a066', mist: true, terraces: true, props: ['juniper'] } }
+      { id: 'makkah-taif-1', dest: 'taif', name: 'حقول الورد', levelId: 'level14',
+        desc: 'مدرجات الورد الطائفي وبتلات تتطاير مع الريح.',
+        scene: { sky: ['#a8d8ee', '#f4e6ea'], far: { type: 'mountains', color: '#6f9a6a' }, ground: '#4f8a42', terraces: true, props: ['rose', 'rose', 'rose'] } },
+      { id: 'makkah-taif-2', dest: 'taif', name: 'جبال الهدا', levelId: 'level15',
+        desc: 'قمم شاهقة وضباب وتلفريك، وقرود بابون على المرتفعات.',
+        scene: { sky: ['#b8d4e6', '#f2f4f4'], far: { type: 'mountains', color: '#5f6e72' }, ground: '#6e6a66', mist: true, props: ['rock', 'juniper'] } },
+      { id: 'makkah-taif-3', dest: 'taif', name: 'بساتين الشفا', levelId: 'level16',
+        desc: 'رمان وعنب وتين على مدرجات حجرية، وقنوات ري.',
+        scene: { sky: ['#cde0ea', '#eef0e6'], far: { type: 'mountains', color: '#66765a' }, ground: '#6a8a4a', mist: true, terraces: true, props: ['tree', 'stonehouse', 'tree'] } },
+      { id: 'makkah-makkah-1', dest: 'makkah', name: 'دروب مكة', levelId: 'level17',
+        desc: 'جبال جرانيتية وأودية ودرج حجري وبيوت حجازية قديمة.',
+        scene: { sky: ['#b4d2e6', '#f2dcb8'], far: { type: 'mountains', color: '#5a4c44' }, ground: '#8a7462', props: ['coralhouse', 'rock'] } },
+      { id: 'makkah-jeddah-1', dest: 'jeddah', name: 'جدة البلد', levelId: 'level18',
+        desc: 'بيوت الحجر المنقبي ورواشينها الملونة وأسواقها.',
+        scene: { sky: ['#a8d0ea', '#f6e6c8'], far: { type: 'plains', color: '#d8d0bc' }, ground: '#c8b898', props: ['coralhouse', 'coralhouse', 'coralhouse'] } },
+      { id: 'makkah-jeddah-2', dest: 'jeddah', name: 'عروس البحر الأحمر', levelId: 'level19',
+        desc: 'الكورنيش والنافورة، وشعاب مرجانية تحت الماء.',
+        scene: { sky: ['#8ccaf0', '#e8f4f6'], far: { type: 'island', color: '#d8c88a' }, ground: '#d8c8a8', water: 'sea', props: ['palm', 'dhow'] } },
+      { id: 'makkah-qunfudhah-1', dest: 'qunfudhah', name: 'ساحل القنفذة', levelId: 'level20',
+        desc: 'مد وجزر ومانجروف وجزر صغيرة وغروب.',
+        scene: { sky: ['#f08a4a', '#f8d890'], far: { type: 'island', color: '#d8c88a' }, ground: '#d8c088', water: 'sea', props: ['mangrove', 'mangrove', 'dhow'] } }
     ]
   },
   madinah: {

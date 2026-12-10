@@ -3,7 +3,7 @@
   (في تطبيق Android / iOS الملفات داخل التطبيق أصلًا، ولا يُستخدم هذا الملف.)
   عند أي تحديث للعبة: غيّري رقم VERSION حتى تتحدث النسخة المحفوظة عند اللاعبين.
 */
-var VERSION = 'darb-tuwaiq-v21';
+var VERSION = 'darb-tuwaiq-v22';
 var FILES = [
   './',
   'index.html',
@@ -29,6 +29,13 @@ var FILES = [
   'js/level11.js',
   'js/level12.js',
   'js/level13.js',
+  'js/level14.js',
+  'js/level15.js',
+  'js/level16.js',
+  'js/level17.js',
+  'js/level18.js',
+  'js/level19.js',
+  'js/level20.js',
   'js/music.js',
   'js/themes.js',
   'js/themes/tuwaiq.js',
@@ -39,6 +46,10 @@ var FILES = [
   'js/themes/khobar.js',
   'js/themes/dammam.js',
   'js/themes/ahsa.js',
+  'js/themes/taif.js',
+  'js/themes/makkah.js',
+  'js/themes/jeddah.js',
+  'js/themes/qunfudhah.js',
   'js/scenes/features.js',
   'js/regions.js',
   'js/worlds-data.js',

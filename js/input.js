@@ -7,7 +7,7 @@ window.SA = window.SA || {};
 SA.Input = (function () {
   'use strict';
 
-  var sources = { left: {}, right: {}, jump: {}, throw: {} };
+  var sources = { left: {}, right: {}, jump: {}, throw: {}, down: {} };
   var jumpQueued = false;
   var throwQueued = false; // رمي النواة: كل ضغطة = رمية واحدة
   var handlers = { pause: null, confirm: null, keyboardUsed: null, isPlaying: null };
@@ -16,6 +16,7 @@ SA.Input = (function () {
     ArrowLeft: 'left', KeyA: 'left',
     ArrowRight: 'right', KeyD: 'right',
     Space: 'jump', ArrowUp: 'jump', KeyW: 'jump',
+    ArrowDown: 'down', KeyS: 'down', // غوص أسرع تحت الماء (لوحة المفاتيح فقط؛ في اللمس يكفي ترك زر القفز)
     KeyF: 'throw', KeyX: 'throw'
   };
 
@@ -30,7 +31,7 @@ SA.Input = (function () {
   }
 
   function clearAll() {
-    sources = { left: {}, right: {}, jump: {}, throw: {} };
+    sources = { left: {}, right: {}, jump: {}, throw: {}, down: {} };
     jumpQueued = false;
     throwQueued = false;
     touchPointers = {};
