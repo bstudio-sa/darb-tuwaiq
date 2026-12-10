@@ -821,8 +821,6 @@ SA.GameScene = class GameScene extends Phaser.Scene {
       m.dx = m.x - m.lastX; // كم تحركت المنصة في هذا الإطار
       m.lastX = m.x;
       if (m.axis === 'path') {
-        m.dy = m.y - m.lastY;
-        m.lastY = m.y;
         // التلفريك لا يتأثر بإبطاء الزمن (حتى لا يطول انتظاره)
         if (m.wait > 0) m.wait -= dt;
         else {
@@ -830,10 +828,10 @@ SA.GameScene = class GameScene extends Phaser.Scene {
           if (m.pos >= m.len) { m.pos = m.len; m.dir = -1; m.wait = m.pause; }
           else if (m.pos <= 0) { m.pos = 0; m.dir = 1; m.wait = m.pause; }
         }
-        // سرعة تقود الجسم إلى موضعه الصحيح على السلك (حركة ناعمة مع الفيزياء)
-        var tx = m.x1 + m.ux * m.pos, ty = m.y1 + m.uy * m.pos;
-        var inv = dt > 0 ? 1 / Math.max(dt, 1 / 120) : 60;
-        m.body.setVelocity((tx - m.x) * inv, (ty - m.y) * inv);
+        // نضع العربة في موضعها على السلك مباشرة (بدون سرعة تصحيح) فلا تهتز مهما تغيّر توقيت الإطارات
+        m.body.reset(m.x1 + m.ux * m.pos, m.y1 + m.uy * m.pos);
+        m.dx = m.x - m.lastX; m.lastX = m.x;
+        m.dy = m.y - m.lastY; m.lastY = m.y;
         if (m.hang) m.hang.setPosition(m.x, m.y - 4);
         return;
       }

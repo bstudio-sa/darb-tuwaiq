@@ -50,9 +50,9 @@ window.SA = window.SA || {};
       px(c, '#3f8a45', 2, 0, 3, 1); px(c, '#3f8a45', 10, 0, 3, 1);
     });
     lowRes(scene, 'qn_log', 32, 8, 2, function (c) { px(c, '#5a4020', 0, 1, 32, 6); px(c, '#8a6a3a', 1, 2, 30, 2); px(c, '#3a2810', 0, 6, 32, 1); px(c, '#c8a060', 1, 2, 3, 3); px(c, '#8a6a3a', 2, 3, 1, 1); });
-    lowRes(scene, 'qn_barnacle', 16, 16, 2, function (c) { // صخرة برنقيل حادة
-      px(c, '#1c140c', 0, 12, 16, 4); px(c, '#6a6a6a', 1, 8, 14, 5);
-      for (var x = 1; x < 16; x += 3) { px(c, '#d8d8d0', x, 5, 2, 4); px(c, '#ffffff', x, 4, 1, 1); px(c, '#3a3a3a', x, 6, 1, 1); }
+    lowRes(scene, 'qn_barnacle', 16, 16, 2, function (c) { // صخرة برنقيل حادة بحدّ أسود
+      px(c, '#1c140c', 0, 11, 16, 5); px(c, '#5a5a5a', 1, 12, 14, 3);
+      [1, 5, 9, 13].forEach(function (x) { px(c, '#1c140c', x - 1, 3, 4, 9); px(c, '#e8e8e0', x, 4, 2, 7); px(c, '#ffffff', x, 3, 2, 1); px(c, '#3a3a3a', x, 6, 2, 1); px(c, '#e0303a', x, 2, 2, 1); });
     });
     lowRes(scene, 'qn_wave', 16, 6, 2, function (c) { for (var x = 0; x < 16; x++) { var y = 2 + Math.round(Math.sin(x / 16 * TAU) * 1.3); px(c, '#9ae8f0', x, y, 1, 3); px(c, '#ffffff', x, y, 1, 1); } });
     lowRes(scene, 'qn_jelly', 14, 16, 2, function (c) { // قنديل بحر شفاف (معروف في جزيرة المانجروف)

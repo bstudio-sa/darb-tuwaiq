@@ -69,10 +69,7 @@ window.SA = window.SA || {};
       px(c, '#8a6a46', 0, 0, 16, 16); px(c, '#4f9a42', 0, 0, 16, 3);
       [[3, 4], [4, 5], [4, 6], [5, 7], [11, 3], [12, 4], [12, 5], [8, 9], [8, 10]].forEach(function (q) { px(c, '#3a2412', q[0], q[1]); });
     });
-    lowRes(scene, 'ta_thorn', 16, 16, 2, function (c) { // عوسج شائك
-      px(c, '#1c140c', 0, 11, 16, 5); px(c, '#4a3a22', 1, 12, 14, 3);
-      for (var i = 0; i < 4; i++) { var x = 2 + i * 4; px(c, '#5a4a2a', x, 4, 1, 8); px(c, '#ffffff', x - 1, 5, 1, 1); px(c, '#ffffff', x + 1, 7, 1, 1); px(c, '#ffffff', x - 1, 9, 1, 1); px(c, '#f2e6a0', x, 3, 1, 1); }
-    });
+    lowRes(scene, 'ta_thorn', 16, 16, 2, function (c) { K.thorns(c, '#f4f0d8', '#ffffff', '#3a5a22', '#e0447a'); }); // عوسج شائك
     lowRes(scene, 'ta_plank', 32, 8, 2, function (c) { px(c, '#5a3a20', 0, 0, 32, 8); px(c, '#9a6a3e', 1, 1, 30, 4); px(c, '#b8844e', 2, 1, 12, 1); });
     lowRes(scene, 'ta_petal', 4, 3, 2, function (c) { px(c, '#f07aa0', 0, 0, 3, 2); px(c, '#e0447a', 1, 1, 3, 2); });
     lowRes(scene, 'ta_hedge', 16, 16, 2, function (c) { // شجيرات ورد أمامية كثيفة (تخفي الممرات)
@@ -130,12 +127,7 @@ window.SA = window.SA || {};
       px(c, '#7a7670', 0, 0, 16, 16); px(c, '#9a968e', 0, 0, 16, 2);
       [[3, 3], [4, 4], [4, 5], [5, 6], [11, 2], [12, 3], [12, 4], [7, 9], [8, 10], [8, 11]].forEach(function (q) { px(c, '#2a2622', q[0], q[1]); });
     });
-    lowRes(scene, 'ta_acacia', 16, 16, 2, function (c) { // أغصان طلح شائكة
-      px(c, '#1c140c', 0, 11, 16, 5); px(c, '#4a3a22', 1, 12, 14, 3);
-      px(c, '#5a3e22', 1, 7, 14, 2);
-      for (var x = 1; x < 15; x += 3) { px(c, '#ffffff', x, 4, 1, 3); px(c, '#ffffff', x + 1, 9, 1, 2); }
-      px(c, '#6a8a3a', 3, 5, 3, 2); px(c, '#6a8a3a', 10, 5, 3, 2);
-    });
+    lowRes(scene, 'ta_acacia', 16, 16, 2, function (c) { K.thorns(c, '#fff4c8', '#ffffff', '#4a3a22', '#8ac04a'); }); // أغصان طلح شائكة
     lowRes(scene, 'ta_cabin', 32, 8, 2, function (c) { px(c, '#2a3a4a', 0, 0, 32, 8); px(c, '#c0392b', 1, 1, 30, 4); px(c, '#e05a4a', 2, 1, 28, 1); px(c, '#1a2028', 0, 6, 32, 2); });
     lowRes(scene, 'ta_cabin_top', 32, 34, 2, function (c) { // جسم العربة المعلّقة (رسم فقط)
       px(c, '#2a2a30', 15, 0, 2, 10); px(c, '#2a2a30', 11, 0, 10, 2);
@@ -196,11 +188,12 @@ window.SA = window.SA || {};
       px(c, '#7a5a2a', 0, 1, 16, 2); px(c, '#4fa040', 0, 0, 16, 2); px(c, '#6fc055', 2, 0, 4, 1); px(c, '#6fc055', 10, 0, 4, 1);
       px(c, '#6a2a8a', 4, 3, 2, 3); px(c, '#8a4aaa', 4, 3, 1, 1); px(c, '#6a2a8a', 11, 3, 2, 3);
     });
-    lowRes(scene, 'ta_barshumi', 16, 16, 2, function (c) { // تين شوكي (برشومي) شائك
+    lowRes(scene, 'ta_barshumi', 16, 16, 2, function (c) { // تين شوكي (برشومي) بحدّ أسود وأشواك بيضاء بارزة
       px(c, '#1c140c', 0, 13, 16, 3);
-      px(c, '#3f7a3a', 3, 6, 6, 8); px(c, '#3f7a3a', 8, 3, 6, 7); px(c, '#5a9a4a', 4, 7, 2, 4); px(c, '#5a9a4a', 9, 4, 2, 3);
-      [[2, 7], [9, 6], [4, 11], [13, 4], [7, 2], [14, 8]].forEach(function (q) { px(c, '#ffffff', q[0], q[1]); });
-      px(c, '#e05a3a', 9, 1, 2, 2); px(c, '#e05a3a', 13, 2, 2, 2);
+      px(c, '#1c140c', 2, 5, 8, 10); px(c, '#1c140c', 7, 2, 8, 9);
+      px(c, '#4f9a3a', 3, 6, 6, 8); px(c, '#4f9a3a', 8, 3, 6, 7); px(c, '#7fc055', 4, 7, 2, 4); px(c, '#7fc055', 9, 4, 2, 3);
+      [[1, 7], [2, 10], [9, 7], [5, 5], [15, 4], [15, 7], [7, 1], [12, 1], [10, 9]].forEach(function (q) { px(c, '#1c140c', q[0] - 1, q[1], 3, 1); px(c, '#ffffff', q[0], q[1]); });
+      px(c, '#e0303a', 9, 0, 2, 2); px(c, '#e0303a', 13, 1, 2, 2);
     });
     lowRes(scene, 'ta_channel', 16, 6, 2, function (c) { for (var x = 0; x < 16; x++) { var y = 2 + Math.round(Math.sin(x / 16 * TAU) * 1.2); px(c, '#9ad6e0', x, y, 1, 2); px(c, '#ffffff', x, y, 1, 1); } });
     lowRes(scene, 'ta_grapes', 12, 14, 2, function (c) {

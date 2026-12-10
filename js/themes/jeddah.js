@@ -56,9 +56,14 @@ window.SA = window.SA || {};
     lowRes(scene, 'jd_shutter', 16, 8, 2, function (c) { // دِرفة روشان خشبية تنفتح وتنغلق
       px(c, '#7a4a28', 0, 0, 16, 8); px(c, '#9a6a3e', 1, 1, 14, 2); for (var x = 2; x < 15; x += 3) px(c, '#5a3418', x, 3, 2, 4); px(c, '#c9a35a', 7, 1, 2, 1);
     });
-    lowRes(scene, 'jd_fence', 16, 16, 2, function (c) { // سياج حديدي مدبب
-      px(c, '#1c140c', 0, 12, 16, 4); px(c, '#3a3a40', 0, 9, 16, 2);
-      for (var x = 1; x < 16; x += 3) { px(c, '#2a2a30', x, 3, 1, 9); px(c, '#ffffff', x, 1, 1, 2); px(c, '#c0c0c8', x - 1, 3, 3, 1); }
+    lowRes(scene, 'jd_fence', 16, 16, 2, function (c) { // سياج حديدي مدبب (رؤوس فضية لامعة بحدّ أسود واضح على أي خلفية)
+      px(c, '#1c140c', 0, 11, 16, 5); px(c, '#c0392b', 0, 12, 16, 2); px(c, '#ffd27a', 0, 12, 16, 1); // قاعدة حمراء تحذيرية
+      [2, 6, 10, 14].forEach(function (x) {
+        px(c, '#1c140c', x - 1, 4, 3, 8);                 // ساق بحدّ أسود
+        px(c, '#d8dce4', x, 5, 1, 6);                     // ساق فضي
+        for (var y = 0; y < 5; y++) { var hw = y < 2 ? 0 : 1; px(c, '#1c140c', x - hw - 1, y, hw * 2 + 3, 1); px(c, y === 0 ? '#ffffff' : '#f2f4f8', x - hw, y, hw * 2 + 1, 1); }
+        px(c, '#c0392b', x, 0, 1, 1);                     // طرف أحمر
+      });
     });
     lowRes(scene, 'jd_plank', 32, 8, 2, function (c) { px(c, '#5a3418', 0, 0, 32, 8); px(c, '#8a5a32', 1, 1, 30, 4); px(c, '#2a7a5a', 0, 6, 32, 2); });
     function barrel(c, f) { // برميل خشبي يتدحرج (ليس حيوانًا)
@@ -130,10 +135,11 @@ window.SA = window.SA || {};
       px(c, '#9a5a4a', 0, 12, 16, 1);
     });
     lowRes(scene, 'jd_wave', 16, 6, 2, function (c) { for (var x = 0; x < 16; x++) { var y = 2 + Math.round(Math.sin(x / 16 * TAU) * 1.5); px(c, '#8ce8f0', x, y, 1, 3); px(c, '#ffffff', x, y, 1, 1); } });
-    lowRes(scene, 'jd_urchin', 16, 16, 2, function (c) { // قنفذ بحر
-      for (var a = 0; a < 12; a++) { var ang = a * Math.PI / 6; for (var k = 4; k < 8; k++) px(c, '#1a1028', 8 + Math.cos(ang) * k, 11 + Math.sin(ang) * k * 0.7); }
-      for (var y = 0; y < 16; y++) for (var x = 0; x < 16; x++) if (Math.hypot(x - 8, (y - 11) * 1.3) < 4) px(c, '#3a1a5a', x, y);
-      px(c, '#7a4a9a', 6, 9, 2, 1); px(c, '#ffffff', 8, 3, 1, 2);
+    lowRes(scene, 'jd_urchin', 16, 16, 2, function (c) { // قنفذ بحر: جسم وردي فاقع وأشواك بيضاء بحدّ أسود (واضح على الماء الأزرق)
+      for (var a = 0; a < 12; a++) { var ang = Math.PI + a * Math.PI / 11; for (var k = 3; k < 8; k++) { px(c, '#1c140c', 8 + Math.cos(ang) * k - 0.5, 12 + Math.sin(ang) * k - 0.5, 2, 2); } }
+      for (var a2 = 0; a2 < 12; a2++) { var an = Math.PI + a2 * Math.PI / 11; for (var k2 = 3; k2 < 7; k2++) px(c, k2 === 6 ? '#ffffff' : '#ffd0f0', 8 + Math.cos(an) * k2, 12 + Math.sin(an) * k2); }
+      for (var y = 8; y < 16; y++) for (var x = 3; x < 14; x++) if (Math.hypot(x - 8, (y - 12) * 1.3) < 4.6) px(c, Math.hypot(x - 8, (y - 12) * 1.3) > 3.6 ? '#1c140c' : '#e0307a', x, y);
+      px(c, '#ff8ac0', 6, 10, 2, 1);
     });
     lowRes(scene, 'jd_jelly', 14, 16, 2, function (c) { // قنديل بحر
       for (var y = 0; y < 8; y++) for (var x = 0; x < 14; x++) { var d = Math.hypot((x - 6.5) / 6.5, (y - 7) / 7); if (d < 1) px(c, d > 0.8 ? '#e070c0' : 'rgba(255,170,230,0.85)', x, y); }

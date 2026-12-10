@@ -43,5 +43,13 @@ SA.ThemeKit = (function () {
     lowRes(scene, 'qt_crab1', 18, 13, 2, function (c) { crab(c, 0); });
     lowRes(scene, 'qt_crab2', 18, 13, 2, function (c) { crab(c, 1); });
   }
-  return { rng: rng, lowRes: lowRes, px: px, sky: sky, shadow: shadow, crabs: crabs, TAU: Math.PI * 2 };
+  // صف أشواك واضح على أي خلفية: حدّ أسود، جسم فاتح، طرف أحمر، وقاعدة داكنة بخط لوني
+  function thorns(c, fill, tipHi, base, band) {
+    px(c, '#1c140c', 0, 11, 16, 5); px(c, base, 1, 12, 14, 3); if (band) px(c, band, 0, 11, 16, 1);
+    [[1, 4], [4, 1], [7, 3], [10, 0], [13, 3]].forEach(function (t) {
+      for (var y = t[1]; y < 12; y++) { var hw = Math.min(2, Math.floor((y - t[1]) / 3)); px(c, '#1c140c', t[0] - hw - 1, y, hw * 2 + 3, 1); px(c, y === t[1] ? tipHi : fill, t[0] - hw, y, hw * 2 + 1, 1); }
+      px(c, '#e0303a', t[0], t[1], 1, 1);
+    });
+  }
+  return { rng: rng, lowRes: lowRes, px: px, sky: sky, shadow: shadow, crabs: crabs, thorns: thorns, TAU: Math.PI * 2 };
 })();
