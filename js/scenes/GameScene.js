@@ -85,7 +85,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     this.aura = this.add.image(this.player.x, this.player.y, 'aura').setDepth(9).setVisible(false);
     this.aura.setBlendMode(Phaser.BlendModes.ADD);
 
-    // وحدات العالم (صخور، حواف هشّة، كائنات، عنصر الجمع الخاص) — فقط ما تذكره المرحلة
+    // وحدات العالم (حواف هشّة، كائنات، عنصر الجمع الخاص...) — فقط ما تذكره المرحلة
     SA.Features.build(this);
     if (this.theme.ambient) this.theme.ambient(this); // حياة في المشهد (حمام، ...) بدون تأثير على اللعب
     if (!this.relicGroup) SA.UI.setRelics(0, 0);

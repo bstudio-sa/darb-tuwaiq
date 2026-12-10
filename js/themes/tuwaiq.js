@@ -137,17 +137,6 @@ window.SA = window.SA || {};
       });
       px(c, STONE.dark, 0, 15, 16, 1);
     });
-    lowRes(scene, 'tw_rock', 14, 12, P, function (c) {
-      px(c, STONE.b, 2, 1, 10, 10); px(c, STONE.b, 1, 3, 12, 7); px(c, STONE.a, 3, 1, 7, 3);
-      px(c, STONE.light, 3, 1, 4, 1); px(c, STONE.c, 1, 8, 12, 2); px(c, STONE.dark, 2, 10, 10, 1);
-      px(c, STONE.crack, 6, 4, 1, 3); px(c, STONE.crack, 7, 6, 2, 1);
-    });
-    lowRes(scene, 'tw_shadow', 16, 4, P, function (c) { px(c, 'rgba(60,30,10,0.55)', 2, 1, 12, 2); px(c, 'rgba(60,30,10,0.35)', 0, 2, 16, 1); });
-    lowRes(scene, 'tw_pebble', 3, 3, P, function (c) { px(c, STONE.b, 0, 0, 3, 3); px(c, STONE.light, 0, 0, 1, 1); px(c, STONE.dark, 2, 2, 1, 1); });
-    lowRes(scene, 'tw_overhang', 24, 8, P, function (c) {
-      px(c, STONE.b, 0, 0, 24, 4); px(c, STONE.c, 2, 4, 20, 2); px(c, STONE.dark, 5, 6, 14, 1); px(c, STONE.dark, 9, 7, 6, 1);
-      px(c, STONE.a, 0, 0, 24, 1);
-    });
 
     /* ----- الزينة ----- */
     // شجرة طلح: جذع رفيع وتاج مسطح مثل المظلة
@@ -247,7 +236,7 @@ window.SA = window.SA || {};
       { key: 'tw_mid', y: 196, h: 300, factor: 0.35 }
     ],
     ground: 0xe2c38f,
-    tiles: { top: 'tw_top', fill: 'tw_fill', block: 'tw_block', mix: 'tw_mix', crumble: 'tw_crumble', spikes: 'tw_spikes', rock: 'tw_rock', shadow: 'tw_shadow', pebble: 'tw_pebble' },
+    tiles: { top: 'tw_top', fill: 'tw_fill', block: 'tw_block', mix: 'tw_mix', crumble: 'tw_crumble', spikes: 'tw_spikes' },
     pit: [0x9a6a3a, 0x6a4424, 0x3a2412],
     finish: 'tw_gate',
     checkpoint: { base: 'tw_cairn', beacon: true },
@@ -262,15 +251,13 @@ window.SA = window.SA || {};
       badgeText: 'جمعت أحجار طويق الثلاثة! وسام «مستكشف طويق»',
       sound: 'tw_stone'
     },
-    sounds: { rumble: 'tw_rumble', crash: 'tw_crash', crumble: 'tw_crumble', ibex: 'tw_ibex', shieldBreak: 'tw_shield' },
+    sounds: { crumble: 'tw_crumble', ibex: 'tw_ibex', shieldBreak: 'tw_shield' },
     music: 'tuwaiq'
   };
   SA.Themes.register(theme);
 
   /* ----- مؤثرات العالم (جديدة، لا تغيّر مؤثرات الواحة) ----- */
   var tone = SA.Sound.tone;
-  SA.Sound.register('tw_rumble', function () { tone({ freq: 70, to: 55, dur: 0.5, vol: 0.18, type: 'sawtooth' }); tone({ freq: 95, to: 60, dur: 0.4, vol: 0.1, type: 'square', delay: 0.05 }); });
-  SA.Sound.register('tw_crash', function () { tone({ freq: 160, to: 45, dur: 0.3, vol: 0.3, type: 'square' }); tone({ freq: 420, to: 120, dur: 0.12, vol: 0.12, type: 'sawtooth', delay: 0.02 }); });
   SA.Sound.register('tw_crumble', function () { [300, 240, 180].forEach(function (f, i) { tone({ freq: f, to: f * 0.6, dur: 0.08, vol: 0.12, type: 'square', delay: i * 0.06 }); }); });
   SA.Sound.register('tw_ibex', function () { tone({ freq: 520, to: 430, dur: 0.16, vol: 0.14, type: 'sawtooth' }); tone({ freq: 500, to: 380, dur: 0.2, vol: 0.12, type: 'sawtooth', delay: 0.17 }); });
   SA.Sound.register('tw_stone', function () { [587, 880, 1175, 1568].forEach(function (f, i) { tone({ freq: f, dur: 0.18, vol: 0.18, delay: i * 0.07, type: 'triangle' }); }); });

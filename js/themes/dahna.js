@@ -39,16 +39,21 @@ window.SA = window.SA || {};
         for (var yy = Math.round(y); yy < h; yy++) px(c, (x + yy) % 9 === 0 ? '#d4884c' : '#df9a5c', x, yy);
         px(c, '#f2bf88', x, Math.round(y), 1, 1);
       }
+      function surf(x) { return 62 + 10 * Math.sin(TAU * x / w * 2) + 3 * Math.sin(TAU * x / w * 7); }
       [40, 118, 205, 286].forEach(function (x) { // أرطى
         var y = 62 + 10 * Math.sin(TAU * x / w * 2) + 3 * Math.sin(TAU * x / w * 7) - 1;
         px(c, '#7f8a55', x - 6, y - 5, 12, 5); px(c, '#98a066', x - 4, y - 7, 8, 2); px(c, '#6a7445', x - 7, y - 1, 14, 1);
       });
-      function camel(x, y) { // ظل جمل صغير
+      function camel(x, y) { // ظل جمل صغير: كل رجل تمتد حتى الرمل تحتها
         px(c, '#8a5a36', x, y, 8, 3); px(c, '#8a5a36', x + 2, y - 2, 3, 2); px(c, '#8a5a36', x + 8, y - 3, 1, 4); px(c, '#8a5a36', x + 8, y - 4, 3, 1);
-        px(c, '#8a5a36', x + 1, y + 3, 1, 4); px(c, '#8a5a36', x + 6, y + 3, 1, 4);
+        [x + 1, x + 6].forEach(function (lx) { var g = Math.round(surf(lx)); px(c, '#8a5a36', lx, y + 3, 1, Math.max(3, g - (y + 3))); });
       }
-      camel(150, 40); camel(164, 41); camel(178, 40);
-      px(c, '#8a5a36', 160, 43, 6, 1);
+      // القافلة تمشي على سطح الكثيب نفسه: أقدام كل جمل على الرمل تحت منتصفه
+      [150, 164, 178].forEach(function (x) {
+        var y = Math.round(Math.min(surf(x + 1), surf(x + 6))) - 6; // أعلى نقطة تحت الأرجل، والرجل الأخرى تطول
+        camel(x, y);
+
+      });
     });
     lowRes(scene, 'dh_top', 16, 16, 2, function (c) {
       sand(c, 16, 16, 0, 2);
@@ -65,10 +70,19 @@ window.SA = window.SA || {};
       [[3, 4], [4, 4], [5, 5], [5, 6], [4, 7], [3, 7], [2, 6], [10, 9], [11, 9], [12, 10], [12, 11], [11, 12], [10, 12], [9, 11]].forEach(function (q) { px(c, '#8d5226', q[0], q[1]); });
       px(c, '#d99a5c', 7, 1, 3, 1);
     });
-    lowRes(scene, 'dh_spikes', 16, 16, 2, function (c) { // شجيرة عوسج شائكة يابسة
-      px(c, '#7a5a3a', 3, 9, 10, 6); px(c, '#5e4228', 2, 12, 12, 3);
-      [[3, 6], [6, 4], [9, 5], [12, 7], [1, 9], [14, 10]].forEach(function (q) { px(c, '#cfc2a0', q[0], q[1], 1, 3); px(c, '#7a5a3a', q[0], q[1] + 3, 1, 2); });
-      px(c, '#4a3220', 0, 15, 16, 1);
+    // شجيرة عوسج يابسة بأشواك طويلة حادة: قاعدة داكنة واضحة على الرمل، وأشواك فاتحة بحدود داكنة تقول «خطر»
+    lowRes(scene, 'dh_spikes', 16, 16, 2, function (c) {
+      var thorns = [[1, 5], [4, 2], [7, 4], [10, 1], [13, 4]];
+      thorns.forEach(function (t) {
+        var x = t[0], top = t[1];
+        for (var y = top; y < 12; y++) {
+          var half = y - top < 2 ? 0 : 1;
+          px(c, '#2a1a10', x - half - 1, y, half * 2 + 3, 1);              // حد داكن
+          px(c, y - top < 1 ? '#ffffff' : '#f1e6cc', x - half, y, half * 2 + 1, 1);
+        }
+        px(c, '#c0392b', x, top, 1, 1);                                     // رأس الشوكة
+      });
+      px(c, '#2a1a10', 0, 11, 16, 5); px(c, '#4e3320', 1, 12, 14, 3); px(c, '#6b4a2c', 2, 12, 4, 1); px(c, '#6b4a2c', 9, 13, 5, 1);
     });
     lowRes(scene, 'dh_streak', 8, 1, 2, function (c) { px(c, 'rgba(244,196,140,0.9)', 0, 0, 8, 1); });
     // زينة: أرطى، غضا، بيت شعر

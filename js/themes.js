@@ -15,7 +15,7 @@
     checkpoint          { base: مفتاح علامة تحت العلم، beacon: true لإضاءة نابضة حتى الوصول }
     creatures           { ibex: { frames: [...], graze: '...' } } رسومات الكائنات
     relic               عنصر الجمع الخاص: { key, name, badge, bonus, sound, shieldKey }
-    sounds              مؤثرات العالم: { rockFall: 'tw_rumble', ... } (تُسجّل في SA.Sound)
+    sounds              مؤثرات العالم: { crumble: 'tw_crumble', ... } (تُسجّل في SA.Sound)
     music               رقم أغنية العالم في SA.Music (null = بدون موسيقى)
 */
 window.SA = window.SA || {};
