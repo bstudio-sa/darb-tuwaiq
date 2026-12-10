@@ -94,10 +94,10 @@ window.SA = window.SA || {};
       px(c, '#6b4e2e', 14, 14, 2, 16); px(c, '#6b4e2e', 10, 18, 4, 1); px(c, '#6b4e2e', 16, 16, 5, 1);
       px(c, '#8e9a74', 5, 6, 20, 10); px(c, '#a6b088', 8, 3, 14, 4); px(c, '#76825e', 4, 14, 22, 3);
     });
-    lowRes(scene, 'dh_tent', 50, 26, 3, function (c) { // بيت شعر (أسود من شعر الماعز) بخطوط بيضاء
+    lowRes(scene, 'dh_tent', 50, 22, 3, function (c) { // بيت شعر (أسود من شعر الماعز) بخطوط بيضاء — قاعدته على آخر سطر فيلامس الأرض
       for (var y = 4; y < 22; y++) { var inset = Math.max(0, 8 - (y - 4)); px(c, y % 5 === 0 ? '#e9dcc0' : '#2e2622', 2 + inset, y, 46 - inset * 2, 1); }
       px(c, '#2e2622', 0, 20, 50, 2); px(c, '#a5553a', 18, 12, 14, 10); px(c, '#c8693f', 20, 13, 10, 9);
-      px(c, '#6b4e2e', 1, 6, 1, 20); px(c, '#6b4e2e', 48, 6, 1, 20); px(c, '#6b4e2e', 25, 1, 1, 4);
+      px(c, '#6b4e2e', 1, 6, 1, 16); px(c, '#6b4e2e', 48, 6, 1, 16); px(c, '#6b4e2e', 25, 1, 1, 4);
     });
     // نار المخيم (علامة نقطة الحفظ)
     lowRes(scene, 'dh_fire', 18, 16, 3, function (c) {
@@ -106,10 +106,18 @@ window.SA = window.SA || {};
       px(c, '#7a7a7a', 1, 13, 2, 2); px(c, '#7a7a7a', 15, 13, 2, 2);
     });
     // بوابة النهاية: مخيم بادية (بيت شعر كبير ورمح بعلم)
-    lowRes(scene, 'dh_camp', 64, 44, 3, function (c) {
+    lowRes(scene, 'dh_camp', 64, 41, 3, function (c) { // قاعدة المخيم على آخر سطر
       for (var y = 12; y < 40; y++) { var inset = Math.max(0, 12 - (y - 12)); px(c, y % 6 === 0 ? '#e9dcc0' : '#2e2622', 4 + inset, y, 56 - inset * 2, 1); }
       px(c, '#2e2622', 0, 38, 64, 3); px(c, '#a5553a', 24, 22, 16, 18); px(c, '#d9a05a', 27, 25, 10, 15);
       px(c, '#6b4e2e', 32, 0, 1, 14); px(c, '#3d7a3a', 33, 1, 8, 5); px(c, '#f2f2e8', 35, 3, 4, 1);
+    });
+    // قربة ماء من الجلد (عنصر الشفاء في الصحراء بدل التمرة)
+    lowRes(scene, 'dh_qirba', 14, 14, 2, function (c) {
+      px(c, '#3a2412', 3, 3, 9, 10); px(c, '#3a2412', 2, 5, 11, 7);
+      px(c, '#8a5a34', 3, 4, 9, 8); px(c, '#a8723f', 4, 4, 5, 6); px(c, '#c48d52', 4, 5, 2, 3);   // جلد القربة
+      px(c, '#3a2412', 5, 0, 4, 4); px(c, '#6b4428', 6, 1, 2, 2); px(c, '#e8d5a8', 5, 3, 4, 1);   // العنق والرباط
+      px(c, '#5ec4f0', 9, 7, 2, 3); px(c, '#bfeaff', 9, 7, 1, 1);                               // قطرة ماء
+      px(c, '#6b4428', 2, 12, 11, 1);
     });
     // الضب (خجول، يختبئ في جحره)
     function dhub(c, step) {
@@ -149,6 +157,7 @@ window.SA = window.SA || {};
     finish: 'dh_camp',
     checkpoint: { base: 'dh_fire', beacon: true },
     enemyTint: 0x6a5a6a, // عقرب أسود
+    heal: { key: 'dh_qirba', gain: 'قربة ماء! قلب إضافي', full: 'قربة ماء باردة تروي العطش!' },
     creatures: {
       dhub: { frames: ['dh_dhub1', 'dh_dhub2'], graze: 'dh_dhub1', hide: 'dh_burrow', shy: true, body: [40, 14, 10, 10], speed: 30 }
     },

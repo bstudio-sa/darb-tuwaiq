@@ -12,6 +12,7 @@
     tiles               { top, fill, block, crumble, spikes } مفاتيح البلاطات
     pit                 ألوان عمق الحفر [فاتح، متوسط، داكن]
     finish              مفتاح بوابة النهاية
+    heal                عنصر الشفاء بدل التمرة: { key, gain, full } (نص الرسالة مع قلب إضافي / بدونه)
     checkpoint          { base: مفتاح علامة تحت العلم، beacon: true لإضاءة نابضة حتى الوصول }
     creatures           { ibex: { frames: [...], graze: '...' } } رسومات الكائنات
     relic               عنصر الجمع الخاص: { key, name, badge, bonus, sound, shieldKey }

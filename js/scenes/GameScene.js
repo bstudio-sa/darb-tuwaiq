@@ -373,7 +373,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
 
     this.dateGroup = this.physics.add.group({ allowGravity: false, immovable: true });
     (this.L.dates || []).forEach(function (d) {
-      var it = self.dateGroup.create(d.col * T + 16, d.row * T + 16, 'date').setDepth(6);
+      var it = self.dateGroup.create(d.col * T + 16, d.row * T + 16, self.theme.heal ? self.theme.heal.key : 'date').setDepth(6); // عنصر الشفاء حسب العالم (تمرة افتراضيًا)
       it.idx = self.dateGroup.getLength() - 1;
       it.body.allowGravity = false;
       self.tweens.add({ targets: it, y: it.y - 5, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
@@ -521,9 +521,9 @@ SA.GameScene = class GameScene extends Phaser.Scene {
     if (this.lives < this.cfg.maxLives) {
       this.lives++;
       SA.UI.setLives(this.lives);
-      SA.UI.toast('تمرة! قلب إضافي');
+      SA.UI.toast(this.theme.heal ? this.theme.heal.gain : 'تمرة! قلب إضافي');
     } else {
-      SA.UI.toast('تمرة لذيذة!');
+      SA.UI.toast(this.theme.heal ? this.theme.heal.full : 'تمرة لذيذة!');
     }
     SA.Sound.play('item');
     this.tweens.add({ targets: item, scale: 1.8, alpha: 0, duration: 300, onComplete: function () { item.destroy(); } });
