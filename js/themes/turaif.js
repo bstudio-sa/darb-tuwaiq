@@ -78,9 +78,18 @@ window.SA = window.SA || {};
       px(c, '#6b4a2c', 0, 1, 16, 4); px(c, '#8a6238', 0, 1, 16, 1); px(c, '#4e3420', 0, 5, 16, 1);
       [1, 6, 11].forEach(function (x) { px(c, '#a37a4a', x, 2, 3, 2); px(c, '#5a3d24', x + 1, 2, 1, 1); });
     });
-    lowRes(scene, 'tf_spikes', 16, 16, 2, function (c) { // جريد نخل يابس حاد
-      for (var i = 0; i < 5; i++) { var x = 1 + i * 3; for (var y = 6 + (i % 2) * 2; y < 15; y++) px(c, y < 9 ? '#9a8a5a' : '#7a6a40', x + Math.round((y - 6) * 0.15 * (i % 2 ? 1 : -1)), y); }
-      px(c, '#5a4a2a', 0, 15, 16, 1);
+    // جريد نخل يابس حاد: أطراف فاتحة بحدود داكنة على قاعدة داكنة — واضح أنه خطر فوق الطين والخشب
+    lowRes(scene, 'tf_spikes', 16, 16, 2, function (c) {
+      [[1, 5], [4, 3], [7, 1], [10, 3], [13, 5]].forEach(function (t) {
+        var x = t[0], top = t[1];
+        for (var y = top; y < 12; y++) {
+          var half = y - top < 2 ? 0 : 1;
+          px(c, '#1e140c', x - half - 1, y, half * 2 + 3, 1);
+          px(c, y - top < 1 ? '#fffbe8' : '#f6e39a', x - half, y, half * 2 + 1, 1);
+        }
+        px(c, '#c0392b', x, top, 1, 1);
+      });
+      px(c, '#1e140c', 0, 11, 16, 5); px(c, '#4a3a1e', 1, 12, 14, 3); px(c, '#6e5a2c', 2, 12, 5, 1); px(c, '#6e5a2c', 9, 13, 4, 1);
     });
     // زينة: باب نجدي مزخرف، جرّة فخار، نخلة صغيرة، حمام
     lowRes(scene, 'tf_door', 20, 30, 3, function (c) {

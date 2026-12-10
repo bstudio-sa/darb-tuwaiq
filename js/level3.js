@@ -146,9 +146,9 @@ SA.Levels.level3 = {
     { col: 153.5, key: 'tf_window', row: 13, depth: 1.5 },
     { col: 9.5, key: 'tf_door', row: 14 },
     { col: 19, key: 'tf_jar' },
-    { col: 30.5, key: 'tf_door' },
+    { col: 35, key: 'tf_door' },      // بعيد عن الشوك حتى يبان
     { col: 44.5, key: 'tf_jar' },
-    { col: 57.5, key: 'tf_door' },
+    { col: 56, key: 'tf_door' },
     { col: 77, key: 'tf_jar' },
     { col: 90.5, key: 'tf_door' },
     { col: 114.5, key: 'tf_door' },
