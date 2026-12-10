@@ -231,6 +231,7 @@ SA.App = {
     SA.Input.clear();
     this.freshLevel({ levelId: this.levelId });
     SA.UI.show('menu');
+    if (SA.Updater) SA.Updater.applyIfPending(); // تحديث وصل أثناء اللعب: يُطبَّق الآن (المحاولة محفوظة)
   },
 
   onWin: function (data) {
