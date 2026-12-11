@@ -347,7 +347,7 @@ SA.Levels.level25 = {
     },
     {
       "col": 126,
-      "row": 12,
+      "row": 9,
       "n": 3
     },
     {
@@ -377,31 +377,31 @@ SA.Levels.level25 = {
     },
     {
       "col": 26,
-      "row": 13,
+      "row": 10,
       "n": 3,
       "hidden": true
     },
     {
       "col": 55,
-      "row": 12,
+      "row": 9,
       "n": 3,
       "hidden": true
     },
     {
       "col": 65,
-      "row": 10,
+      "row": 7,
       "n": 2,
       "hidden": true
     },
     {
       "col": 84,
-      "row": 12,
+      "row": 9,
       "n": 3,
       "hidden": true
     },
     {
       "col": 124,
-      "row": 12,
+      "row": 9,
       "n": 3,
       "hidden": true
     },

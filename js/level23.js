@@ -186,7 +186,7 @@ SA.Levels.level23 = {
     },
     {
       "col": 26,
-      "row": 10,
+      "row": 8,
       "n": 3
     },
     {
@@ -281,7 +281,7 @@ SA.Levels.level23 = {
     },
     {
       "col": 124,
-      "row": 12,
+      "row": 10,
       "n": 2
     },
     {

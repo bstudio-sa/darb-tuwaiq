@@ -34,7 +34,12 @@ SA.Puzzles = (function () {
     lowRes(scene, 'pz_gate', 16, 16, 2, function (c) { px(c, '#3a2a1a', 0, 0, 16, 16); px(c, '#6a4a2a', 1, 0, 14, 16); for (var x = 2; x < 15; x += 4) px(c, '#8a6a3a', x, 0, 2, 16); px(c, '#2a1a0a', 0, 7, 16, 2); });
     lowRes(scene, 'pz_rock', 16, 16, 2, function (c) { px(c, '#1c140c', 1, 2, 14, 14); px(c, '#8a7a6a', 2, 3, 12, 12); px(c, '#a8988a', 3, 3, 6, 3); px(c, '#6a5a4a', 9, 10, 4, 4); });
     lowRes(scene, 'pz_boulder', 16, 16, 2, function (c) { px(c, '#0c0c0c', 0, 1, 16, 15); px(c, '#3a3a3e', 1, 2, 14, 13); px(c, '#5a5a60', 2, 2, 6, 3); px(c, '#2a2a2e', 9, 9, 5, 5); px(c, '#f2c040', 6, 7, 4, 2); });
-    lowRes(scene, 'pz_reset', 14, 18, 2, function (c) { px(c, '#1c140c', 2, 2, 10, 16); px(c, '#9ab0c0', 3, 3, 8, 14); px(c, '#ffffff', 4, 4, 2, 2); for (var a = 0; a < 7; a++) { var an = a * 0.9; px(c, '#2a6a9a', 7 + Math.cos(an) * 3, 10 + Math.sin(an) * 3); } px(c, '#2a6a9a', 9, 6, 2, 2); });
+    // حجر الإعادة: عمود حجري منقوش عليه سهم دائري ذهبي ↻ (المسيه يرجع اللغز القريب لبدايته)
+    lowRes(scene, 'pz_reset', 14, 18, 2, function (c) {
+      px(c, '#1c140c', 2, 1, 10, 17); px(c, '#8a7a6a', 3, 2, 8, 15); px(c, '#a8988a', 3, 2, 8, 2); px(c, '#6a5a4a', 3, 16, 8, 1);
+      for (var a = 0; a < 22; a++) { var an = 0.7 + a * 0.24; px(c, '#f2c040', Math.round(7 + Math.cos(an) * 3), Math.round(9 + Math.sin(an) * 3)); }
+      px(c, '#f2c040', 9, 5, 2, 1); px(c, '#f2c040', 10, 6, 1, 2); px(c, '#ffe08a', 7, 9, 1, 1);
+    });
     lowRes(scene, 'pz_arrow', 10, 10, 2, function (c) { px(c, '#1c140c', 2, 0, 6, 5); px(c, '#ffffff', 3, 0, 4, 4); for (var y = 0; y < 5; y++) { px(c, '#1c140c', y, 4 + y, 10 - 2 * y, 1); px(c, '#ffffff', y + 1, 4 + y, 8 - 2 * y, 1); } });
     lowRes(scene, 'pz_bridge', 16, 6, 2, function (c) { px(c, '#ffe9a0', 0, 0, 16, 2); px(c, '#f2c040', 0, 2, 16, 2); px(c, 'rgba(255,230,150,0.5)', 0, 4, 16, 2); px(c, '#ffffff', 2, 0, 3, 1); px(c, '#ffffff', 10, 0, 3, 1); });
     lowRes(scene, 'pz_seesaw', 16, 6, 2, function (c) { px(c, '#1c140c', 0, 0, 16, 6); px(c, '#8a6a3a', 1, 1, 14, 3); px(c, '#b08a4a', 1, 1, 14, 1); });

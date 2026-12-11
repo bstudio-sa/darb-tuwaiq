@@ -21,8 +21,13 @@ SA.Levels.level21 = {
     },
     {
       "from": 17,
-      "to": 24,
+      "to": 20,
       "top": 13
+    },
+    {
+      "from": 21,
+      "to": 24,
+      "top": 10
     },
     {
       "from": 25,
@@ -129,7 +134,7 @@ SA.Levels.level21 = {
       "flow": {
         "link": "w1",
         "low": 15.4,
-        "high": 9.6
+        "high": 10.2
       }
     },
     {
@@ -139,7 +144,7 @@ SA.Levels.level21 = {
       "flow": {
         "link": "w2",
         "low": 15.6,
-        "high": 12.4
+        "high": 13.2
       }
     }
   ],
@@ -229,7 +234,12 @@ SA.Levels.level21 = {
     {
       "col": 18,
       "row": 12,
-      "n": 4
+      "n": 3
+    },
+    {
+      "col": 22,
+      "row": 9,
+      "n": 2
     },
     {
       "col": 26,
@@ -304,7 +314,7 @@ SA.Levels.level21 = {
     {
       "col": 92,
       "row": 12,
-      "n": 4
+      "n": 3
     },
     {
       "col": 102,

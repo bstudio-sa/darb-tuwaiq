@@ -279,17 +279,17 @@ SA.Levels.level24 = {
     {
       "col": 98,
       "row": 11,
-      "n": 2
+      "n": 1
     },
     {
-      "col": 100,
+      "col": 99,
       "row": 9,
       "n": 1
     },
     {
-      "col": 101,
+      "col": 100,
       "row": 11,
-      "n": 1
+      "n": 2
     },
     {
       "col": 106,
@@ -312,13 +312,13 @@ SA.Levels.level24 = {
       "n": 3
     },
     {
-      "col": 122,
-      "row": 10,
+      "col": 124,
+      "row": 8,
       "n": 2
     },
     {
       "col": 132,
-      "row": 12,
+      "row": 10,
       "n": 4
     },
     {
@@ -376,7 +376,7 @@ SA.Levels.level24 = {
       "len": 1
     },
     {
-      "col": 100,
+      "col": 99,
       "len": 1
     },
     {
@@ -433,7 +433,7 @@ SA.Levels.level24 = {
     "col": 2
   },
   "checkpoint": {
-    "col": 95
+    "col": 102
   },
   "finish": {
     "col": 170
