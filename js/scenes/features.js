@@ -104,7 +104,7 @@ SA.Features = (function () {
     },
     // دفعة قصيرة بدون خسارة قلب. قرب الحافة لا تدفع نحو الفراغ أبدًا (قفزة صغيرة في المكان فقط)
     push: function (s, a) {
-      if (!alive(s) || s.time.now < s.pushCd || a.hidden) return;
+      if (!alive(s) || s.time.now < s.pushCd || a.hidden || s.heavy) return; // ثِقل البازلت: لا يدفعك شيء
       s.pushCd = s.time.now + 900;
       var p = s.player, b = p.body, t = T();
       var dir = p.x >= a.x ? 1 : -1;
@@ -205,6 +205,8 @@ SA.Features = (function () {
       if (R.auraKey) { s.auraImgs = []; for (var a = 0; a < 6; a++) s.auraImgs.push(s.add.image(0, 0, R.auraKey).setDepth(12).setVisible(false)); }
       if (R.effect === 'slowtime') s.slowOverlay = s.add.rectangle(0, 0, SA.WIDTH, SA.HEIGHT + SA.TOUCH_VIEW_EXTRA, R.tint || 0xffc04a, 0).setOrigin(0).setScrollFactor(0).setDepth(19);
       s.dashUsed = false;
+      if (R.effect === 'kite') s.kiteImg = s.add.image(0, 0, R.kiteKey || R.key).setDepth(9).setVisible(false);
+      s.kiteMeter = 2.2; s.prevVy = 0; s.wasDown = true;
       relics.hud(s);
     },
     // طوق النجاة: بدل خسارة قلب في الحفرة/الماء يرجع اللاعب لآخر أرض آمنة
@@ -310,6 +312,30 @@ SA.Features = (function () {
       if (pb0.enable && !s.dead && pb0.blocked.down && s.isSolidAt(s.player.x, pb0.bottom + 4) && s.isSolidAt(pb0.left + 2, pb0.bottom + 4) && s.isSolidAt(pb0.right - 2, pb0.bottom + 4)) s.safePos = { x: s.player.x, y: s.player.y - 4 };
       if (s.rescueReady) { s.shieldImg.setPosition(s.player.x, s.player.y + 2).setVisible(!s.dead).setAlpha(0.6 + 0.2 * Math.sin(s.time.now / 200)); }
       if (pb0.blocked.down || s.swimming) s.dashUsed = false;
+      var fxNow = s.effectT > 0 ? s.effectOn : null, P0 = s.player, In1 = SA.Input;
+      // نطّة العجوة: كل هبوط يرتد بك عاليًا
+      if (fxNow === 'bounce' && pb0.blocked.down && !s.wasDown && s.prevVy > 260 && !s.swimming) {
+        pb0.setVelocityY(-Math.min(900, s.prevVy * 0.92 + 240)); s.jumpsUsed = 1;
+        s.puff.explode(8, P0.x, pb0.bottom); SA.Sound.play(s.theme.sounds && s.theme.sounds.bounce || 'jump2');
+      }
+      // ثِقل البازلت: سقوط أسرع (والصخور الثقيلة تُدفع، ولا تدفعك الرياح ولا الكائنات ولا التيارات بقوة)
+      pb0.setGravityY(fxNow === 'heavy' ? 420 : 0);
+      if (fxNow === 'heavy' && pb0.blocked.down && !s.wasDown && s.prevVy > 300) { s.cameras.main.shake(90, 0.004); s.puff.explode(10, P0.x, pb0.bottom); }
+      // زهرة الصحراء: تصغر لتعبر الشقوق الضيقة؛ لا تكبر إلا إذا كان فوقك مكان كافٍ
+      var small = P0.scaleX < 0.99;
+      if (fxNow === 'shrink' && !small) { P0.setScale(0.58); P0.y += 8; }
+      else if (fxNow !== 'shrink' && small) {
+        var head = pb0.y - 20, roomy = !s.isSolidAt(pb0.left + 1, head) && !s.isSolidAt(pb0.right - 1, head) && !s.isSolidAt(P0.x, head);
+        if (roomy) { P0.setScale(1); P0.y -= 8; }
+        else { s.effectT = Math.max(s.effectT, 0.2); s.effectOn = 'shrink'; if (!s.shrinkWarned) { s.shrinkWarned = true; SA.UI.toast(s.theme.relic.stuckText || 'اخرج من الشق لتعود لحجمك'); } }
+      }
+      if (!small) s.shrinkWarned = false;
+      // الطائرة الورقية: الاستمرار على القفز أثناء النزول يحملك في الهواء (مخزون يتجدد على الأرض)
+      if (pb0.blocked.down || s.swimming) s.kiteMeter = 2.2;
+      var kiting = fxNow === 'kite' && !pb0.blocked.down && !s.swimming && In1.isDown('jump') && pb0.velocity.y > -40 && s.kiteMeter > 0 && !s.dead;
+      if (kiting) { s.kiteMeter -= dt; pb0.setVelocityY(Math.min(pb0.velocity.y, -18)); }
+      if (s.kiteImg) s.kiteImg.setVisible(kiting).setPosition(P0.x + (P0.flipX ? 10 : -10), pb0.y - 34 + Math.sin(s.time.now / 120) * 3);
+      s.wasDown = pb0.blocked.down; s.prevVy = pb0.velocity.y;
       var fxOn = s.effectT > 0 && !s.dead;
       if (s.auraImgs) s.auraImgs.forEach(function (im, i) {
         if (!fxOn) { im.setVisible(false); return; }
@@ -457,7 +483,7 @@ SA.Features = (function () {
         var n = s.windPhase === 'gust' ? 4 : s.windPhase === 'warn' ? 1 : 0;
         var em = s.streaks[String(z.dir)];
         for (var i = 0; i < n; i++) em.emitParticleAt(z.dir < 0 ? SA.WIDTH + 10 : -10, 40 + Math.random() * (SA.HEIGHT - 80), 1);
-        if (s.windActive && s.player.body.enable && !s.dead && !s.calm) s.windX += z.dir * z.force;
+        if (s.windActive && s.player.body.enable && !s.dead && !s.calm && !s.heavy) s.windX += z.dir * z.force;
       }
     }
   };
@@ -582,9 +608,17 @@ SA.Features = (function () {
         var top = key ? s.add.tileSprite(x, 0, right - x, 16, key).setOrigin(0, 1).setDepth(11).setAlpha(0.9) : null;
         // خلفية البحر خلف الأرض والمرجان (تغطي مشهد البر البعيد تحت السطح)
         var back = s.add.rectangle(x, 0, right - x, 10, s.theme.waterDeep || 0x0e4a7a, 0.88).setOrigin(0, 0).setDepth(-4);
-        return { x: x, right: right, base: w.surface, tide: w.tide || null, body: body, deep: deep, back: back, top: top, surf: w.surface * t, deepH: deepH, prev: w.surface * t };
+        var abyss = s.add.rectangle(x, 0, right - x, 10, s.theme.waterAbyss || 0x062a4a, 0.3).setOrigin(0, 0).setDepth(11);
+        return { x: x, right: right, base: w.surface, tide: w.tide || null, flow: w.flow || null, body: body, deep: deep, abyss: abyss, back: back, top: top, surf: w.surface * t, deepH: deepH, prev: w.surface * t };
       });
-      s.currentList = (s.L.currents || []).map(function (c) { return { x: c.from * t, right: (c.to + 1) * t, y: c.top * t, bottom: (c.bottom + 1) * t, dx: c.dx || 0, dy: c.dy || 0 }; });
+      s.currentList = (s.L.currents || []).map(function (c) {
+        var cur = { x: c.from * t, right: (c.to + 1) * t, y: c.top * t, bottom: (c.bottom + 1) * t, dx: c.dx || 0, dy: c.dy || 0, period: c.period || 0, phase: c.phase || 0, sgn: 1, show: !!c.show };
+        if (cur.show) { // تيار ظاهر: خطوط فقاعات تتحرك باتجاهه (وتنعكس مع انعكاسه)
+          var mk = function (sg) { return s.add.particles(0, 0, s.theme.tiles.stream || s.theme.tiles.bubble || 'dust', { lifespan: 1600, speedX: cur.dx * 1.1 * sg, speedY: cur.dy * 1.1 * sg, alpha: { start: 0.85, end: 0 }, scale: { start: 1, end: 0.7 }, emitting: false }).setDepth(11); };
+          cur.fx = { '1': mk(1), '-1': mk(-1) };
+        }
+        return cur;
+      });
       s.bubbleCols = (s.L.bubbles || []).map(function (b) { return b.col * t + 16; });
       if (s.bubbleCols.length || s.currentList.length) {
         s.bubbleFx = s.add.particles(0, 0, s.theme.tiles.bubble || 'dust', { lifespan: 1400, speedY: { min: -90, max: -50 }, speedX: { min: -12, max: 12 }, alpha: { start: 0.9, end: 0 }, scale: { start: 1, end: 0.6 }, emitting: false }).setDepth(11);
@@ -625,7 +659,24 @@ SA.Features = (function () {
         if (s.spinTween) { s.spinTween.stop(); s.spinTween = null; }
       }
       var fast = s.dolphin ? 1.7 : 1, cur = { dx: 0, dy: 0 };
-      s.currentList.forEach(function (c) { if (p.x >= c.x && p.x < c.right && p.y >= c.y && p.y < c.bottom) { cur.dx += c.dx; cur.dy += c.dy; } });
+      s.currentList.forEach(function (c) { if (p.x >= c.x && p.x < c.right && p.y >= c.y && p.y < c.bottom) { var k0 = s.heavy ? 0.4 : 1; cur.dx += c.dx * c.sgn * k0; cur.dy += c.dy * c.sgn * k0; } });
+      // نفثة الصدفة (قدرة jet): ضغطة قفز تحت الماء تدفعك بقوة في اتجاه الحركة
+      if (s.jetT > 0) {
+        s.jetT -= dt;
+        b.setVelocity(s.jetV[0] * (0.4 + s.jetT / 0.35 * 0.6), s.jetV[1] * (0.4 + s.jetT / 0.35 * 0.6));
+        if (Math.random() < 0.7) s.bubbleFx && s.bubbleFx.emitParticleAt(p.x, p.y, 1);
+        p.anims.play(s.ch + '_jump', true);
+        return true;
+      }
+      if (s.effectOn === 'jet' && s.effectT > 0 && active && jumpPressed && b.y > w.surf + 34) {
+        var jd = dir || 0, jy = SA.Input.isDown('down') ? 1 : (dir ? 0 : -1);
+        if (!jd && jy === 0) jd = p.flipX ? -1 : 1;
+        var n = Math.hypot(jd, jy) || 1;
+        s.jetV = [jd / n * 520, jy / n * 520]; s.jetT = 0.35;
+        SA.Sound.play(s.theme.sounds && s.theme.sounds.jet || 'jump2');
+        if (s.bubbleFx) for (var q = 0; q < 6; q++) s.bubbleFx.emitParticleAt(p.x - jd * 10, p.y - jy * 10, 1);
+        return true;
+      }
       // أفقي بتسارع ناعم
       var vx = b.velocity.x, target = (active ? dir : 0) * 165 * fast + cur.dx;
       vx += Math.max(-900 * dt, Math.min(900 * dt, target - vx));
@@ -672,6 +723,11 @@ SA.Features = (function () {
       var t = T(), p = s.player, b = p.body;
       s.waterList.forEach(function (w) {
         w.prev = w.surf;
+        if (w.flow) { // بوابة ري (نظام الألغاز): المنسوب يرتفع بالإشارة وينخفض بدونها
+          var lk = w.flow.link, onF = s.pzSig && (Array.isArray(lk) ? lk.every(function (l) { return s.pzSig[l]; }) : s.pzSig[lk]);
+          var tgt = (onF ? w.flow.high : w.flow.low) * t;
+          w.surf += Math.max(-t * 1.4 * dt, Math.min(t * 1.4 * dt, tgt - w.surf));
+        }
         if (w.tide) {
           var k = 0.5 - 0.5 * Math.cos(Math.PI * 2 * (s.tideT / w.tide.period + (w.tide.phase || 0)));
           w.surf = (w.tide.low - (w.tide.low - w.tide.high) * k) * t;
@@ -680,9 +736,20 @@ SA.Features = (function () {
         w.body.setPosition(w.x, w.surf).setSize(w.right - w.x, h);
         w.deep.setPosition(w.x, w.surf + 96).setSize(w.right - w.x, Math.max(0, h - 96));
         w.back.setPosition(w.x, w.surf + 4).setSize(w.right - w.x, h);
+        w.abyss.setPosition(w.x, w.surf + 256).setSize(w.right - w.x, Math.max(0, h - 256));
         if (w.top) { w.top.setPosition(w.x, w.surf + 6); w.top.tilePositionX += dt * 22; }
       });
       if (s.waterList.some(function (w) { return w.tide; })) s.tideT = (s.tideT || 0) + dt * (s.timeMul || 1);
+      // تيارات متناوبة الاتجاه + خطوط ظاهرة
+      s.currentList.forEach(function (c) {
+        if (c.period) { c.tt = (c.tt || 0) + dt * (s.timeMul || 1); c.sgn = Math.sin(Math.PI * 2 * (c.tt / c.period + c.phase)) >= 0 ? 1 : -1; }
+        if (c.fx && Math.abs((c.x + c.right) / 2 - p.x) < SA.WIDTH && Math.random() < 0.6) {
+          var ex = c.dx * c.sgn > 0 ? c.x : c.dx * c.sgn < 0 ? c.right : c.x + Math.random() * (c.right - c.x);
+          var ey = c.dy * c.sgn > 0 ? c.y : c.dy * c.sgn < 0 ? c.bottom : c.y + Math.random() * (c.bottom - c.y);
+          if (c.dx) ey = c.y + Math.random() * (c.bottom - c.y); else ex = c.x + Math.random() * (c.right - c.x);
+          c.fx[String(c.sgn)].emitParticleAt(ex, ey, 1);
+        }
+      });
       // الألواح الطافية تتبع السطح
       (s.floatList || []).forEach(function (m) {
         m.dx = 0;
@@ -819,6 +886,9 @@ SA.Features = (function () {
 
   var all2 = { water: water, jellies: jellies, foliage: foliage, secrets: secrets, shutters: shutters, sunset: sunset };
   Object.keys(all2).forEach(function (k) { all[k] = all2[k]; });
+  // ترتيب البناء؛ وحدات من ملفات أخرى تُضاف بـ SA.Features.add قبل «relics»
+  var ORDER = ['beams', 'quicksand', 'conveyors', 'springs', 'crumbles', 'secrets', 'shutters', 'creatures', 'winds', 'jumpers', 'tides', 'water', 'jellies', 'foliage', 'sunset', 'relics'];
+  var EXTRA_RESET = [];
 
   return {
     // يبني الوحدات التي تذكرها المرحلة فقط
@@ -827,15 +897,16 @@ SA.Features = (function () {
       ['crumbleGroup', 'crumbles', 'creatureGroup', 'creatureList', 'relicGroup', 'relicTotal', 'relicsGot',
        'shieldImg', 'absorbHit', 'effectOn', 'rescueFall', 'rescueReady', 'safePos', 'tideList', 'springList', 'jumperList', 'beltList', 'beamGroup', 'sands', 'sinkImg', 'windZones', 'streaks', 'windActive',
        'waterList', 'currentList', 'bubbleCols', 'bubbleFx', 'floatList', 'breathBar', 'controlHook', 'wallHook', 'airHook', 'jellyList', 'foliageList', 'secretList', 'secretGroup',
-       'shutterList', 'shutterGroup', 'leapT', 'surfHold', 'sunsetZ', 'sunsetImg', 'auraImgs', 'slowOverlay', 'calm', 'dolphin', 'waterWalkOn', 'revealOn', 'extraGround', 'swimming', 'waterWalking', 'dashUsed', 'tideT'].forEach(function (k) { s[k] = null; });
+       'shutterList', 'shutterGroup', 'leapT', 'surfHold', 'jetT', 'jetV', 'kiteMeter', 'kiteImg', 'prevVy', 'wasDown', 'shrinkWarned', 'sunsetZ', 'sunsetImg', 'auraImgs', 'slowOverlay', 'calm', 'dolphin', 'waterWalkOn', 'revealOn', 'extraGround', 'swimming', 'waterWalking', 'dashUsed', 'tideT'].forEach(function (k) { s[k] = null; });
       s.timeMul = 1; s.breath = 1;
-      if (s.player && s.player.body) { s.player.body.setAllowGravity(true); s.player.setAngle(0); }
+      if (s.player && s.player.body) { s.player.body.setAllowGravity(true); s.player.setAngle(0); s.player.setScale(1); s.player.body.setGravityY(0); }
       s.shield = false; s.effectT = 0; s.sinkT = 0; s.pushCd = 0;
       s.moveMul = 1; s.windX = 0; s.jumpMul = 1;
       s.features = [];
-      ['beams', 'quicksand', 'conveyors', 'springs', 'crumbles', 'secrets', 'shutters', 'creatures', 'winds', 'jumpers', 'tides', 'water', 'jellies', 'foliage', 'sunset', 'relics'].forEach(function (k) {
+      EXTRA_RESET.forEach(function (fn) { fn(s); });
+      ORDER.forEach(function (k) {
         var list = s.L[k];
-        if (list && list.length) { all[k].build(s, list); s.features.push(all[k]); }
+        if (list && (list.length || (typeof list === 'object' && !Array.isArray(list)))) { all[k].build(s, list); s.features.push(all[k]); }
       });
     },
     update: function (s, dt) {
@@ -843,9 +914,18 @@ SA.Features = (function () {
       // آثار القدرات على العالم تُحسب أول الإطار حتى تراها كل الوحدات (الريح، الكائنات، الماء...)
       var fx = s.effectT > 0 ? s.effectOn : null;
       s.calm = fx === 'calm'; s.timeMul = fx === 'slowtime' ? 0.5 : 1; s.dolphin = fx === 'dolphin'; s.waterWalkOn = fx === 'waterwalk'; s.revealOn = fx === 'reveal';
+      s.heavy = fx === 'heavy';
       s.extraGround = false;
       for (var i = 0; i < s.features.length; i++) s.features[i].update(s, dt);
     },
-    relics: relics
+    relics: relics,
+    water: water,
+    // تسجيل وحدة من ملف مستقل (مثل نظام الألغاز): تُبنى قبل وحدة العناصر، وreset يمسح حالتها عند تغيير المرحلة
+    add: function (name, mod, reset) {
+      all[name] = mod;
+      if (ORDER.indexOf(name) < 0) ORDER.splice(ORDER.indexOf('relics'), 0, name);
+      if (reset) EXTRA_RESET.push(reset);
+    },
+    helpers: { overlaps: overlaps, playerBox: playerBox, alive: alive }
   };
 })();

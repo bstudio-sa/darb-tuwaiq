@@ -65,20 +65,32 @@ SA.WorldsData = {
     ]
   },
   madinah: {
-    tagline: 'النخيل والحرّات والآثار',
+    tagline: 'النخيل والحرّات والعُلا والبحر: المدينة المنورة، العُلا، ينبع',
+    // وجهات العالم؛ يمكن إضافة وجهات لاحقًا (مثل بدر وخيبر) بإضافتها هنا وإضافة مراحلها بمعرّفات جديدة
+    dests: {
+      madinah: { name: 'المدينة المنورة', note: 'النخيل والحرّات' },
+      alula:   { name: 'العُلا', note: 'الصخور والآثار' },
+      yanbu:   { name: 'ينبع', note: 'التاريخ والبحر' }
+    },
     stages: [
-      { id: 'madinah-1', name: 'بساتين النخيل', levelId: null,
-        desc: 'بساتين نخيل وارفة تحيط بها الجبال.',
-        scene: { sky: ['#a6d8ef', '#efe0bf'], far: { type: 'hills', color: '#8a6a50' }, ground: '#c7ad80', props: ['palm', 'palm', 'palm'] } },
-      { id: 'madinah-2', name: 'الحرّة البركانية', levelId: null,
-        desc: 'حقول حمم سوداء قديمة وفوّهات براكين خامدة.',
-        scene: { sky: ['#a3d4ea', '#ead9b8'], far: { type: 'hills', color: '#3d3533' }, ground: '#5e4d43', props: ['rock', 'rock'] } },
-      { id: 'madinah-3', name: 'العُلا والحِجر', levelId: null,
-        desc: 'واجهات منحوتة في الصخر الرملي وتكوينات مدهشة.',
-        scene: { sky: ['#96d0ec', '#f5dcb8'], far: { type: 'mesas', color: '#c27848' }, ground: '#e2a670', props: ['tomb', 'hoodoo'] } },
-      { id: 'madinah-4', name: 'ساحل ينبع', levelId: null,
-        desc: 'شواطئ هادئة وشعاب مرجانية على البحر الأحمر.',
-        scene: { sky: ['#8bd0ee', '#eef2e6'], far: { type: 'plains', color: '#d9c7a0' }, ground: '#eedcae', water: 'sea', props: ['dhow'] } }
+      { id: 'madinah-madinah-1', dest: 'madinah', name: 'بساتين العجوة', levelId: 'level21',
+        desc: 'مزارع نخيل وآبار وبوابات ري تغيّر مسار المياه.',
+        scene: { sky: ['#b8d8ec', '#ece2c8'], far: { type: 'mountains', color: '#6a5c54' }, ground: '#5f8a3e', props: ['palm', 'palm', 'palm'] } },
+      { id: 'madinah-madinah-2', dest: 'madinah', name: 'الحرّة البركانية', levelId: 'level22',
+        desc: 'صخور بازلتية سوداء ومخاريط خامدة وصخور تُدفع.',
+        scene: { sky: ['#a8d0ea', '#f2e6c8'], far: { type: 'hills', color: '#2a262c' }, ground: '#3a3640', props: ['rock', 'rock'] } },
+      { id: 'madinah-alula-1', dest: 'alula', name: 'جبل الفيل', levelId: 'level23',
+        desc: 'جبل الفيل مع الغروب، ومنصات متوازنة وشقوق ضيقة.',
+        scene: { sky: ['#c8789a', '#fad890'], far: { type: 'mesas', color: '#a85a44' }, ground: '#e8b868', props: ['arch', 'rock'] } },
+      { id: 'madinah-alula-2', dest: 'alula', name: 'أسرار الحِجر', levelId: 'level24',
+        desc: 'واجهات منحوتة تُحترم، وأحجار رموز تفتح الممرات.',
+        scene: { sky: ['#b4d4ea', '#f2d6a8'], far: { type: 'mesas', color: '#c47a4e' }, ground: '#ecc888', props: ['tomb', 'rock'] } },
+      { id: 'madinah-yanbu-1', dest: 'yanbu', name: 'ينبع التاريخية', levelId: 'level25',
+        desc: 'أزقة مسائية وفوانيس تضيء ممرات فوق الماء.',
+        scene: { sky: ['#6a4a7a', '#f4a868'], far: { type: 'plains', color: '#c8bca4' }, ground: '#a89a80', water: 'sea', props: ['coralhouse', 'dhow'] } },
+      { id: 'madinah-yanbu-2', dest: 'yanbu', name: 'أعماق ينبع', levelId: 'level26',
+        desc: 'غوص بين الشعاب والتيارات والسلاحف.',
+        scene: { sky: ['#8ad0f0', '#dff4f8'], far: { type: 'island', color: '#e8d8a8' }, ground: '#e8d8a8', water: 'sea', props: ['dhow'] } }
     ]
   },
   asir: {

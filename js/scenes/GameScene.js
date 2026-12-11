@@ -397,6 +397,7 @@ SA.GameScene = class GameScene extends Phaser.Scene {
         coin.body.setSize(18, 20);
         coin.body.allowGravity = false;
         coin.anims.play({ key: 'coinSpin', startFrame: (line.col + i) % 4 });
+        if (line.hidden) coin.ghost = true; // قرش مخفي: يظهر بضوء الفانوس (وحدة الألغاز)
       }
     });
     this.totalCoins = this.coinGroup.getLength();
