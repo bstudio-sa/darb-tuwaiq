@@ -45,7 +45,7 @@ window.SA = window.SA || {};
     // أشجار ليمون ولوز وتوت وأسوار مزارع طينية
     lowRes(scene, 'qt_mid', 320, 100, 3, function (c, w, h) {
       px(c, '#8fb36a', 0, 72, w, h - 72);
-      [[14, '#f4d53a', 1], [58, '#7a2a4a', 2], [96, '#f4d53a', 3], [150, '#e9e2c0', 4], [196, '#f4d53a', 5], [240, '#7a2a4a', 6], [288, '#f4d53a', 7]].forEach(function (t) { fruitTree(c, t[0], 74, t[1], t[2]); });
+      [[14, '#9fd447', 1], [58, '#7a2a4a', 2], [96, '#9fd447', 3], [150, '#e9e2c0', 4], [196, '#9fd447', 5], [240, '#7a2a4a', 6], [288, '#9fd447', 7]].forEach(function (t) { fruitTree(c, t[0], 74, t[1], t[2]); });
       [[30, 20], [120, 26], [210, 18], [270, 14]].forEach(function (f) { px(c, '#c9a070', f[0], 64, f[1], 9); px(c, '#ddb886', f[0], 64, f[1], 1); });
       for (var x = 0; x < w; x += 3) px(c, '#5f8a42', x, 72, 2, 1);
     });
@@ -117,13 +117,13 @@ window.SA = window.SA || {};
     });
     K.crabs(scene); // سلطعون الساحل (مشترك)
     // زينة
-    lowRes(scene, 'qt_lemontree', 30, 34, 3, function (c) { fruitTree(c, 15, 33, '#f4d53a', 21); });
+    lowRes(scene, 'qt_lemontree', 30, 34, 3, function (c) { fruitTree(c, 15, 33, '#9fd447', 21); });
     lowRes(scene, 'qt_almond', 30, 34, 3, function (c) { // لوز (الشجرة العريضة)
       px(c, '#5e4028', 14, 18, 3, 16); crown(c, 15, 12, 7, '#2a5a26', '#3a7232', '#5a9442');
       for (var i = 0; i < 6; i++) px(c, '#c9a35a', 7 + i * 3, 10 + (i % 2) * 4, 2, 2);
     });
     lowRes(scene, 'qt_mulberry', 30, 34, 3, function (c) { fruitTree(c, 15, 33, '#5a1a3a', 33); });
-    lowRes(scene, 'qt_basket', 16, 12, 3, function (c) { px(c, '#8a5a32', 1, 5, 14, 7); px(c, '#a8723f', 2, 6, 12, 1); px(c, '#a8723f', 2, 9, 12, 1); for (var i = 0; i < 6; i++) px(c, i % 2 ? '#f4d53a' : '#5a1a3a', 2 + i * 2, 3, 2, 2); });
+    lowRes(scene, 'qt_basket', 16, 12, 3, function (c) { px(c, '#8a5a32', 1, 5, 14, 7); px(c, '#a8723f', 2, 6, 12, 1); px(c, '#a8723f', 2, 9, 12, 1); for (var i = 0; i < 6; i++) px(c, i % 2 ? '#9fd447' : '#5a1a3a', 2 + i * 2, 3, 2, 2); });
     lowRes(scene, 'qt_net', 20, 18, 3, function (c) { px(c, '#5a4024', 1, 0, 1, 18); px(c, '#5a4024', 18, 0, 1, 18); for (var k = 0; k < 16; k += 3) { px(c, '#a89a7a', 2, 2 + k, 16, 1); px(c, '#a89a7a', 2 + k, 2, 1, 15); } });
     lowRes(scene, 'qt_door', 18, 28, 3, function (c) { px(c, '#e9e1cc', 0, 0, 18, 28); px(c, '#6b4428', 3, 6, 12, 22); px(c, '#8a5a32', 4, 7, 10, 21); for (var y = 9; y < 26; y += 5) px(c, '#c9a35a', 5, y, 8, 1); px(c, '#3a2412', 8, 7, 1, 21); px(c, '#f6f1e2', 0, 0, 18, 2); });
     // بوابة النهاية: بوابة قلعة القطيف (حجر بحري بالجص)
@@ -137,11 +137,12 @@ window.SA = window.SA || {};
     });
     // الليمون القطيفي (العنصر الخاص) + هالة القفزة
     lowRes(scene, 'qt_lemon', 12, 12, 2, function (c) {
-      px(c, '#8a7a10', 2, 3, 8, 7); px(c, '#1c1410', 1, 4, 10, 5); px(c, '#f4d53a', 2, 4, 8, 5); px(c, '#ffe97a', 3, 4, 3, 2); px(c, '#d9b52a', 2, 8, 8, 1);
-      px(c, '#f4d53a', 1, 6, 1, 1); px(c, '#f4d53a', 10, 6, 1, 1); px(c, '#3f7a35', 6, 1, 4, 2); px(c, '#5e4028', 5, 2, 1, 2);
+      // الليمون القطيفي (البلدي) أخضر صغير
+      px(c, '#2f5a1c', 2, 3, 8, 7); px(c, '#1c1410', 1, 4, 10, 5); px(c, '#5f9a2e', 2, 4, 8, 5); px(c, '#a6d45a', 3, 4, 3, 2); px(c, '#4a7a24', 2, 8, 8, 1);
+      px(c, '#5f9a2e', 1, 6, 1, 1); px(c, '#5f9a2e', 10, 6, 1, 1); px(c, '#2e6a2a', 6, 1, 4, 2); px(c, '#5e4028', 5, 2, 1, 2);
     });
     lowRes(scene, 'qt_aura', 26, 30, 2, function (c) {
-      for (var y = 0; y < 30; y++) for (var x = 0; x < 26; x++) { var d = Math.sqrt(Math.pow((x - 12.5) / 12.5, 2) + Math.pow((y - 14.5) / 14.5, 2)); if (d <= 1 && d > 0.86 && (x + y) % 2) px(c, '#fff07a', x, y); }
+      for (var y = 0; y < 30; y++) for (var x = 0; x < 26; x++) { var d = Math.sqrt(Math.pow((x - 12.5) / 12.5, 2) + Math.pow((y - 14.5) / 14.5, 2)); if (d <= 1 && d > 0.86 && (x + y) % 2) px(c, '#c8f07a', x, y); }
     });
     lowRes(scene, 'qt_berry', 10, 12, 2, function (c) { // توت (الشفاء)
       px(c, '#3f7a35', 4, 0, 2, 3); px(c, '#1c1410', 2, 3, 6, 8); px(c, '#5a1a3a', 3, 3, 4, 7); px(c, '#8a2a5a', 3, 4, 2, 2); px(c, '#8a2a5a', 5, 7, 2, 2);
@@ -159,7 +160,7 @@ window.SA = window.SA || {};
     checkpoint: { base: 'qt_basket', beacon: true },
     heal: { key: 'qt_berry', gain: 'توت القطيف! قلب إضافي', full: 'توت القطيف الحلو!' },
     relic: {
-      key: 'qt_lemon', shieldKey: 'qt_aura', glow: 0xfff07a, effect: 'jump', duration: 8,
+      key: 'qt_lemon', shieldKey: 'qt_aura', glow: 0xc8f07a, effect: 'jump', duration: 8,
       name: 'الليمون القطيفي', bonus: 300, badge: 'ابن البساتين',
       effectText: 'نشاط حامض: قفزة أعلى لثماني ثوانٍ',
       badgeText: 'جمعت الليمونات الثلاث! وسام «ابن البساتين»',

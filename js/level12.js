@@ -228,7 +228,7 @@ SA.Levels.level12 = {
     },
     {
       "col": 34,
-      "row": 10,
+      "row": 9,
       "n": 2
     },
     {
@@ -268,7 +268,7 @@ SA.Levels.level12 = {
     },
     {
       "col": 72,
-      "row": 9,
+      "row": 8,
       "n": 3
     },
     {
@@ -308,7 +308,7 @@ SA.Levels.level12 = {
     },
     {
       "col": 122,
-      "row": 9,
+      "row": 7,
       "n": 2
     },
     {
@@ -328,7 +328,7 @@ SA.Levels.level12 = {
     },
     {
       "col": 144,
-      "row": 9,
+      "row": 8,
       "n": 2
     },
     {

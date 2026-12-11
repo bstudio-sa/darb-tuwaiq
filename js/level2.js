@@ -113,7 +113,7 @@ SA.Levels.level2 = {
   goldenDates: [],
 
   spikes: [
-    { col: 34, len: 2 },
+    { col: 35, len: 2 },   // على الأرض بعد الحجر (كانت واحدة منها فوق الحجر فتسد الطريق)
     { col: 87, len: 2 },
     { col: 116, len: 1 },
     { col: 149, len: 1 }

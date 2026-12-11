@@ -204,7 +204,7 @@ SA.Levels.level11 = {
     },
     {
       "col": 52,
-      "row": 9,
+      "row": 8,
       "n": 3
     },
     {
